@@ -59,8 +59,16 @@ const ADMIN_NAV_ITEMS = [
 export function AdminMobileNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { data: session } = authClient.useSession();
   const { isMobileNavOpen, setMobileNavOpen, auditCounts, activeAuditor } =
     useAdminUiStore();
+  const displayName = session?.user?.name || activeAuditor.name;
+  const displayInitials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   // Close nav on route change
   useEffect(() => {
@@ -130,14 +138,14 @@ export function AdminMobileNav() {
         <div className="p-4 border-b border-border bg-secondary/40">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center font-bold text-xs text-emerald-900 shrink-0">
-              AT
+              {displayInitials}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-foreground truncate">
-                {activeAuditor.name}
+                {displayName}
               </p>
               <p className="text-[10px] text-muted-foreground truncate">
-                {activeAuditor.roleTitle}
+                Administrator
               </p>
             </div>
           </div>

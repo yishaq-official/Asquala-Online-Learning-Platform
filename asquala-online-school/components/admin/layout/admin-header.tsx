@@ -24,7 +24,10 @@ import {
 
 export function AdminHeader() {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
   const { setMobileNavOpen, activeAuditor, auditCounts } = useAdminUiStore();
+  const displayName = session?.user?.name || activeAuditor.name;
+  const displayEmail = session?.user?.email || activeAuditor.email;
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
 
@@ -242,10 +245,10 @@ export function AdminHeader() {
 
             <div className="hidden lg:flex flex-col text-left">
               <span className="text-xs font-bold text-foreground leading-none">
-                {activeAuditor.name}
+                {displayName}
               </span>
               <span className="text-[10px] text-primary font-medium mt-1">
-                {activeAuditor.roleTitle}
+                Administrator
               </span>
             </div>
 
@@ -257,10 +260,10 @@ export function AdminHeader() {
               {/* Profile Details Header */}
               <div className="p-2.5 rounded-xl bg-secondary/50 border border-border/60 mb-2">
                 <p className="text-xs font-bold text-foreground">
-                  {activeAuditor.name}
+                  {displayName}
                 </p>
                 <p className="text-[11px] text-muted-foreground truncate">
-                  {activeAuditor.email}
+                  {displayEmail}
                 </p>
                 <div className="mt-2 flex items-center gap-1.5">
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">

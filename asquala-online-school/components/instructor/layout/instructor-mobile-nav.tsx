@@ -71,8 +71,8 @@ export function InstructorMobileNav() {
     }
   };
 
-  const userName = session?.user?.name || "Yishaq Abreham";
-  const userEmail = session?.user?.email || "yishaq.abreham@asquala.edu";
+  const userName = session?.user?.name || "Instructor";
+  const userEmail = session?.user?.email || "";
   const initials = userName
     .split(" ")
     .map((n) => n[0])

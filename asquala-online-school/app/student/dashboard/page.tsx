@@ -10,16 +10,20 @@ import { StudentStatCard } from "@/components/student/dashboard/student-stat-car
 import { EnrolledPreviewList } from "@/components/student/dashboard/enrolled-preview-list";
 import { UpcomingDeadlinesCard } from "@/components/student/dashboard/upcoming-deadlines-card";
 import { WeeklyGoalWidget } from "@/components/student/dashboard/weekly-goal-widget";
+import { getServerSession } from "@/modules/auth/guards";
 import { BookOpen, Clock, Flame, Award } from "lucide-react";
 
-export default function StudentDashboardPage() {
+export default async function StudentDashboardPage() {
+  const session = await getServerSession();
+  const firstName = session?.user?.name?.trim().split(/\s+/)[0] || "Learner";
+
   return (
     <div className="space-y-8 animate-in fade-in-0 duration-300">
       {/* Welcome & Motivational Greeting */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Welcome back, Alex! 👋
+            Welcome back, {firstName}! 👋
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Consistency is the key to mastery. You have 2 lessons left to complete your current module.
