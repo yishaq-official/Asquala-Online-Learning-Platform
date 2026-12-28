@@ -13,13 +13,14 @@ export function LessonNotesEditor({ lessonId }: LessonNotesEditorProps) {
   const currentNote = lessonNotes[lessonId] || "";
 
   const [noteText, setNoteText] = React.useState(currentNote);
+  const [trackedLessonId, setTrackedLessonId] = React.useState(lessonId);
   const [isCopied, setIsCopied] = React.useState(false);
   const [isSaved, setIsSaved] = React.useState(false);
 
-  // Sync when active lesson changes
-  React.useEffect(() => {
+  if (lessonId !== trackedLessonId) {
+    setTrackedLessonId(lessonId);
     setNoteText(lessonNotes[lessonId] || "");
-  }, [lessonId, lessonNotes]);
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;

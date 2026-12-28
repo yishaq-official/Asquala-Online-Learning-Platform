@@ -75,17 +75,19 @@ export default function AdminSettingsPage() {
 
       {/* Navigation Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {[
-          { id: "all", label: "Overview & All Sections", icon: Settings },
-          { id: "taxonomy", label: "Curriculum Taxonomy", icon: Layers },
-          { id: "revenue", label: "85/15 Revenue Split Rules", icon: Coins },
-          { id: "audit", label: "Security & Audit Ledger", icon: Lock },
-        ].map((tab) => {
+        {(
+          [
+            { id: "all", label: "Overview & All Sections", icon: Settings },
+            { id: "taxonomy", label: "Curriculum Taxonomy", icon: Layers },
+            { id: "revenue", label: "85/15 Revenue Split Rules", icon: Coins },
+            { id: "audit", label: "Security & Audit Ledger", icon: Lock },
+          ] as const
+        ).map((tab) => {
           const IconComp = tab.icon;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveSection(tab.id as any)}
+              onClick={() => setActiveSection(tab.id)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-all ${
                 activeSection === tab.id
                   ? "bg-emerald-50 text-emerald-950 border border-emerald-300 shadow-2xs"

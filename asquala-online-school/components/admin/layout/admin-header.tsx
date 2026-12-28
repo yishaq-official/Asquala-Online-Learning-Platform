@@ -171,7 +171,7 @@ export function AdminHeader() {
                         Course Curriculum Audit Pending
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        "Full-Stack Web Development with Next.js" awaiting final review.
+                        &ldquo;Full-Stack Web Development with Next.js&rdquo; awaiting final review.
                       </p>
                       <span className="text-[10px] text-muted-foreground font-medium mt-1 inline-block">
                         45 minutes ago

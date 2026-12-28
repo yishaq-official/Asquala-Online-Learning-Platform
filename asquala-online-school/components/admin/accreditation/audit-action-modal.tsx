@@ -132,7 +132,7 @@ export function AuditActionModal({
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-foreground">
-                Approve & Grant "Verified Educator" Accreditation
+                Approve &amp; Grant &ldquo;Verified Educator&rdquo; Accreditation
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 Unlocks full Creator Studio and course publishing monetization.

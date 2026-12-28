@@ -54,14 +54,15 @@ export function ProfileDetailsForm() {
     message: string;
   } | null>(null);
 
-  // Initialize with session user if logged in
-  useEffect(() => {
-    if (session?.user) {
-      if (session.user.name) setName(session.user.name);
-      if (session.user.email) setEmail(session.user.email);
-      if (session.user.image) setAvatarUrl(session.user.image);
-    }
-  }, [session]);
+  // Sync from session user once loaded without triggering synchronous effect renders
+  const sessionUserId = session?.user?.id ?? null;
+  const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
+  if (session?.user && sessionUserId !== syncedUserId) {
+    setSyncedUserId(sessionUserId);
+    if (session.user.name) setName(session.user.name);
+    if (session.user.email) setEmail(session.user.email);
+    if (session.user.image) setAvatarUrl(session.user.image);
+  }
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

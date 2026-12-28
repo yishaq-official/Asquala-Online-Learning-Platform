@@ -153,16 +153,18 @@ export function SecurityAuditTable() {
         {/* Filter Tabs & Search */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {[
-              { id: "all", label: "All Events" },
-              { id: "accreditation", label: "Accreditation" },
-              { id: "payout", label: "Disbursements" },
-              { id: "course", label: "Course Publishing" },
-              { id: "security", label: "Security & Policy" },
-            ].map((tab) => (
+            {(
+              [
+                { id: "all", label: "All Events" },
+                { id: "accreditation", label: "Accreditation" },
+                { id: "payout", label: "Disbursements" },
+                { id: "course", label: "Course Publishing" },
+                { id: "security", label: "Security & Policy" },
+              ] as const
+            ).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setCategoryFilter(tab.id as any)}
+                onClick={() => setCategoryFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   categoryFilter === tab.id
                     ? "bg-emerald-50 text-emerald-950 border border-emerald-200"

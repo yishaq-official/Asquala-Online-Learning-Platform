@@ -39,7 +39,7 @@ export default function SingleCourseAuditPage({
           Course Submission Not Found
         </h2>
         <p className="text-xs text-muted-foreground">
-          No curriculum submission matches the identifier "{resolvedParams.id}".
+          No curriculum submission matches the identifier &ldquo;{resolvedParams.id}&rdquo;.
         </p>
         <Link
           href="/admin/courses"

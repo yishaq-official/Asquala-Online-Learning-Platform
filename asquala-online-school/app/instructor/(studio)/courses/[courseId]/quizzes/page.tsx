@@ -23,8 +23,13 @@ export default function CourseQuizzesPage() {
   const params = useParams();
   const courseId = typeof params?.courseId === "string" ? params.courseId : "";
 
-  const [quizzes, setQuizzes] = useState<QuizDetail[]>([]);
-  const [activeQuizId, setActiveQuizId] = useState<string>("");
+  const [quizzes, setQuizzes] = useState<QuizDetail[]>(() =>
+    courseId ? getInstructorCourseQuizzes(courseId) : []
+  );
+  const [activeQuizId, setActiveQuizId] = useState<string>(() => {
+    const initial = courseId ? getInstructorCourseQuizzes(courseId) : [];
+    return initial[0]?.id ?? "";
+  });
   const [isAddQuestionOpen, setIsAddQuestionOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -36,16 +41,6 @@ export default function CourseQuizzesPage() {
       setToastMessage(null);
     }, 3500);
   }, []);
-
-  useEffect(() => {
-    if (courseId) {
-      const initialQuizzes = getInstructorCourseQuizzes(courseId);
-      setQuizzes(initialQuizzes);
-      if (initialQuizzes.length > 0) {
-        setActiveQuizId(initialQuizzes[0].id);
-      }
-    }
-  }, [courseId]);
 
   const activeQuiz = quizzes.find((q) => q.id === activeQuizId) || quizzes[0];
 
@@ -127,7 +122,7 @@ export default function CourseQuizzesPage() {
     const original = activeQuiz.questions[index];
     const duplicated: QuizQuestion = {
       ...original,
-      id: `q-${Date.now()}`,
+      id: `q-${crypto.randomUUID()}`,
       questionText: `${original.questionText} (Copy)`,
     };
 

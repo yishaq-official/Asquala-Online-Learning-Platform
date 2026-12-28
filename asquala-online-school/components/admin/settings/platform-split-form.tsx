@@ -160,16 +160,18 @@ export function PlatformSplitForm() {
                 Disbursement Execution Schedule
               </label>
               <div className="grid grid-cols-3 gap-2 text-xs">
-                {[
-                  { id: "instant", label: "Instant & On-Demand" },
-                  { id: "weekly", label: "Weekly Batch" },
-                  { id: "monthly", label: "Monthly Clearing" },
-                ].map((opt) => (
+                {(
+                  [
+                    { id: "instant", label: "Instant & On-Demand" },
+                    { id: "weekly", label: "Weekly Batch" },
+                    { id: "monthly", label: "Monthly Clearing" },
+                  ] as const
+                ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => {
-                      setSchedule(opt.id as any);
+                      setSchedule(opt.id);
                       setIsSaved(false);
                     }}
                     className={`py-2 px-3 rounded-xl border font-bold text-center transition-all ${

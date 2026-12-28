@@ -164,7 +164,7 @@ export function CourseDecisionModal({
                 Request Curriculum Changes (Revision Needed)
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Transmits actionable feedback notes back to the teacher's studio.
+                Transmits actionable feedback notes back to the teacher&apos;s studio.
               </p>
             </div>
           </div>

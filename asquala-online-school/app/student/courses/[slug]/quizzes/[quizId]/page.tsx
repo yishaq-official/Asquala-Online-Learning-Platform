@@ -10,6 +10,7 @@ import { QuestionCard } from "@/components/student/quiz/question-card";
 import { QuizControlBar } from "@/components/student/quiz/quiz-control-bar";
 import { QuizResultsSummary } from "@/components/student/quiz/quiz-results-summary";
 import { QuizQuestionReview } from "@/components/student/quiz/quiz-question-review";
+import { gradeQuiz } from "@/modules/assessments/scoring";
 import { QuizResult } from "@/types/student";
 import { AlertCircle, BookOpen } from "lucide-react";
 
@@ -35,6 +36,19 @@ export default function StudentQuizRunnerPage() {
   );
   const [elapsedSeconds, setElapsedSeconds] = React.useState(0);
 
+  const handleSubmit = React.useCallback(() => {
+    if (!quiz) return;
+    const graded = gradeQuiz(
+      quiz.questions,
+      selectedAnswers,
+      quiz.passingScorePercentage
+    );
+    if (graded.passed) {
+      markLessonComplete(quiz.id);
+    }
+    setIsSubmitted(true);
+  }, [quiz, selectedAnswers, markLessonComplete]);
+
   // Timer countdown
   React.useEffect(() => {
     if (isSubmitted || !quiz) return;
@@ -52,7 +66,7 @@ export default function StudentQuizRunnerPage() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isSubmitted, quiz]);
+  }, [isSubmitted, quiz, handleSubmit]);
 
   if (!quiz) {
     return (
@@ -100,25 +114,6 @@ export default function StudentQuizRunnerPage() {
     if (currentIndex < quiz.questions.length - 1) {
       setCurrentIndex(currentIndex + 1);
     }
-  };
-
-  const handleSubmit = () => {
-    // Grade evaluation
-    let correctCount = 0;
-    quiz.questions.forEach((q) => {
-      if (selectedAnswers[q.id] === q.correctOptionId) {
-        correctCount += 1;
-      }
-    });
-
-    const scorePct = Math.round((correctCount / quiz.questions.length) * 100);
-    const passed = scorePct >= quiz.passingScorePercentage;
-
-    if (passed) {
-      markLessonComplete(quiz.id);
-    }
-
-    setIsSubmitted(true);
   };
 
   const handleRetake = () => {

@@ -29,13 +29,15 @@ function ExploreContent() {
   const [selectedSort, setSelectedSort] = React.useState<SortOption>("popular");
   const [hideEnrolled, setHideEnrolled] = React.useState(false);
 
-  // Sync state if URL query param changes (e.g. from global header search)
-  React.useEffect(() => {
-    const q = searchParams.get("q");
-    if (q !== null && q !== searchQuery) {
-      setSearchQuery(q);
+  // Track last seen URL query to keep state synced without effect-triggered cascading renders
+  const urlQuery = searchParams.get("q");
+  const [lastUrlQuery, setLastUrlQuery] = React.useState(urlQuery);
+  if (urlQuery !== lastUrlQuery) {
+    setLastUrlQuery(urlQuery);
+    if (urlQuery !== null) {
+      setSearchQuery(urlQuery);
     }
-  }, [searchParams]);
+  }
 
   // Update URL search parameters when filters change
   const updateUrlParams = React.useCallback(

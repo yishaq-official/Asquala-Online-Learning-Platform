@@ -42,7 +42,7 @@ export default function CandidateDossierPage({
           Dossier Not Found
         </h2>
         <p className="text-xs text-muted-foreground">
-          No teacher application matches the identifier "{resolvedParams.id}".
+          No teacher application matches the identifier &ldquo;{resolvedParams.id}&rdquo;.
         </p>
         <Link
           href="/admin/accreditation"

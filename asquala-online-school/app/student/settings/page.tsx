@@ -25,8 +25,9 @@ function SettingsContent() {
       : "profile";
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
-
-  useEffect(() => {
+  const [lastTabParam, setLastTabParam] = useState(tabParam);
+  if (tabParam !== lastTabParam) {
+    setLastTabParam(tabParam);
     if (
       tabParam &&
       (tabParam === "profile" ||
@@ -36,7 +37,7 @@ function SettingsContent() {
     ) {
       setActiveTab(tabParam);
     }
-  }, [tabParam]);
+  }
 
   const handleTabChange = (tab: SettingsTab) => {
     setActiveTab(tab);

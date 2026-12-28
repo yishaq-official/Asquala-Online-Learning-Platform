@@ -62,21 +62,21 @@ export function LessonEditorDrawer({
   const [newResUrl, setNewResUrl] = useState("");
   const [newResSize, setNewResSize] = useState("");
 
-  useEffect(() => {
-    if (lesson) {
-      setTitle(lesson.title || "");
-      setDurationMinutes(lesson.durationMinutes || 10);
-      setIsPreview(Boolean(lesson.isPreview));
-      setVideoUrl(lesson.videoUrl || "");
-      setReadingContent(
-        lesson.readingContent ||
-          `# ${lesson.title}\n\nProvide technical context, step-by-step instructions, and code blocks for your students.\n\n\`\`\`typescript\n// Example Code Implementation\nexport function example() {\n  return "production-ready code";\n}\n\`\`\``
-      );
-      setResources(lesson.resources ? [...lesson.resources] : []);
-      setActiveTab("content");
-      setIsAddingResource(false);
-    }
-  }, [lesson]);
+  const [syncedLessonId, setSyncedLessonId] = useState<string | null>(null);
+  if (lesson && lesson.id !== syncedLessonId) {
+    setSyncedLessonId(lesson.id);
+    setTitle(lesson.title || "");
+    setDurationMinutes(lesson.durationMinutes || 10);
+    setIsPreview(Boolean(lesson.isPreview));
+    setVideoUrl(lesson.videoUrl || "");
+    setReadingContent(
+      lesson.readingContent ||
+        `# ${lesson.title}\n\nProvide technical context, step-by-step instructions, and code blocks for your students.\n\n\`\`\`typescript\n// Example Code Implementation\nexport function example() {\n  return "production-ready code";\n}\n\`\`\``
+    );
+    setResources(lesson.resources ? [...lesson.resources] : []);
+    setActiveTab("content");
+    setIsAddingResource(false);
+  }
 
   if (!isOpen || !lesson) return null;
 

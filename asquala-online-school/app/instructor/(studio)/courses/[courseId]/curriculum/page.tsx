@@ -20,8 +20,18 @@ export default function InstructorCourseCurriculumPage() {
   const courseId = typeof params?.courseId === "string" ? params.courseId : "";
 
   // Curriculum Modules State
-  const [modules, setModules] = useState<CourseModule[]>([]);
-  const [expandedModuleIds, setExpandedModuleIds] = useState<Record<string, boolean>>({});
+  const [modules, setModules] = useState<CourseModule[]>(() =>
+    courseId ? getInstructorCourseCurriculum(courseId) : []
+  );
+  const [expandedModuleIds, setExpandedModuleIds] = useState<Record<string, boolean>>(() => {
+    const initialExpanded: Record<string, boolean> = {};
+    if (courseId) {
+      getInstructorCourseCurriculum(courseId).forEach((m) => {
+        initialExpanded[m.id] = true;
+      });
+    }
+    return initialExpanded;
+  });
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "unsaved">("saved");
   const [lastSavedTime, setLastSavedTime] = useState<string>("Just now");
 
@@ -45,21 +55,6 @@ export default function InstructorCourseCurriculumPage() {
       setToastMessage(null);
     }, 3500);
   }, []);
-
-  // Initialize data
-  useEffect(() => {
-    if (courseId) {
-      const initialModules = getInstructorCourseCurriculum(courseId);
-      setModules(initialModules);
-      // Expand all by default
-      const initialExpanded: Record<string, boolean> = {};
-      initialModules.forEach((m) => {
-        initialExpanded[m.id] = true;
-      });
-      setExpandedModuleIds(initialExpanded);
-      setLastSavedTime("Just now");
-    }
-  }, [courseId]);
 
   // Trigger simulated autosave on mutation
   const triggerAutosave = useCallback(

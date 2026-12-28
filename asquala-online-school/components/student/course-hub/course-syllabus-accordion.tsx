@@ -31,6 +31,18 @@ export function CourseSyllabusAccordion({
     modules.map((m) => m.id)
   );
 
+  // Precompute the first incomplete lesson ID cleanly without mutating state during render
+  const nextLessonId = React.useMemo(() => {
+    for (const mod of modules) {
+      for (const lesson of mod.lessons) {
+        if (!completedLessonIds.includes(lesson.id)) {
+          return lesson.id;
+        }
+      }
+    }
+    return null;
+  }, [modules, completedLessonIds]);
+
   const toggleModule = (id: string) => {
     setOpenModuleIds((prev) =>
       prev.includes(id) ? prev.filter((mId) => mId !== id) : [...prev, id]
@@ -54,7 +66,6 @@ export function CourseSyllabusAccordion({
   };
 
   // Find the first incomplete lesson to mark as current/next
-  let foundFirstIncomplete = false;
 
   return (
     <div className="space-y-4">
@@ -135,12 +146,7 @@ export function CourseSyllabusAccordion({
                 <div className="border-t border-border/70 divide-y divide-border/60 bg-muted/10 animate-in fade-in-0 duration-150">
                   {module.lessons.map((lesson) => {
                     const isCompleted = completedLessonIds.includes(lesson.id);
-                    let isNext = false;
-
-                    if (!isCompleted && !foundFirstIncomplete) {
-                      isNext = true;
-                      foundFirstIncomplete = true;
-                    }
+                    const isNext = lesson.id === nextLessonId;
 
                     return (
                       <div

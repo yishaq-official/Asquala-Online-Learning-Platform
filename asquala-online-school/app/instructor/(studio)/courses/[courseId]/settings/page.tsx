@@ -15,7 +15,9 @@ export default function CourseSettingsPage() {
   const params = useParams();
   const courseId = typeof params?.courseId === "string" ? params.courseId : "";
 
-  const [settings, setSettings] = useState<CourseSettingsData | null>(null);
+  const [settings, setSettings] = useState<CourseSettingsData | null>(() =>
+    courseId ? getInstructorCourseSettings(courseId) : null
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -25,13 +27,6 @@ export default function CourseSettingsPage() {
       setToastMessage(null);
     }, 4000);
   }, []);
-
-  useEffect(() => {
-    if (courseId) {
-      const initialSettings = getInstructorCourseSettings(courseId);
-      setSettings(initialSettings);
-    }
-  }, [courseId]);
 
   const handleUpdate = (fields: Partial<CourseSettingsData>) => {
     setSettings((prev) => (prev ? { ...prev, ...fields } : null));
