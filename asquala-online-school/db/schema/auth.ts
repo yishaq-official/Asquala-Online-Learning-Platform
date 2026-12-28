@@ -7,6 +7,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: text("role").default("student").notNull(), // 'student' | 'instructor' | 'admin'
+  status: text("status").default("active").notNull(), // 'active' | 'suspended' | 'pending_verification'
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
