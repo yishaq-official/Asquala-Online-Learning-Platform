@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useAuthStore, UserRole } from "@/stores/auth-store";
 import { registerSchema } from "@/modules/auth/schema";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
@@ -206,10 +207,9 @@ export default function RegisterPage() {
           <Label htmlFor="password" required>
             Password
           </Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             placeholder="••••••••"
             value={formData.password}
             onChange={handleChange}
@@ -234,10 +234,9 @@ export default function RegisterPage() {
           <Label htmlFor="confirmPassword" required>
             Confirm Password
           </Label>
-          <Input
+          <PasswordInput
             id="confirmPassword"
             name="confirmPassword"
-            type="password"
             placeholder="••••••••"
             value={formData.confirmPassword}
             onChange={handleChange}
