@@ -45,7 +45,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export function StudentMobileNav() {
+export function StudentMobileNav({ streakDays = 0 }: { streakDays?: number }) {
   const pathname = usePathname();
   const { isMobileNavOpen, setMobileNavOpen } = useStudentUiStore();
   const { data: session } = authClient.useSession();
@@ -120,7 +120,7 @@ export function StudentMobileNav() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Study Streak
             </span>
-            <StreakBadge days={5} />
+            <StreakBadge days={streakDays} />
           </div>
         </div>
 

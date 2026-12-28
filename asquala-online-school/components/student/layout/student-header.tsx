@@ -10,7 +10,7 @@ import { StudentUserDropdown } from "./student-user-dropdown";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { Menu, Search } from "lucide-react";
 
-export function StudentHeader() {
+export function StudentHeader({ streakDays = 0 }: { streakDays?: number }) {
   const router = useRouter();
   const { setMobileNavOpen } = useStudentUiStore();
   const [searchValue, setSearchValue] = React.useState("");
@@ -73,7 +73,7 @@ export function StudentHeader() {
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Streak Counter */}
         <div className="hidden sm:block">
-          <StreakBadge days={5} />
+          <StreakBadge days={streakDays} />
         </div>
 
         {/* Notifications */}

@@ -75,6 +75,14 @@ function computeStreakDays(dates: Date[]): number {
   return streak;
 }
 
+export async function getStudentStreakDays(userId: string): Promise<number> {
+  const rows = await db
+    .select({ completedAt: lessonProgress.completedAt })
+    .from(lessonProgress)
+    .where(eq(lessonProgress.userId, userId));
+  return computeStreakDays(rows.map((r) => r.completedAt));
+}
+
 export async function getStudentDashboardData(userId: string) {
   const [userEnrollments, userProgress, userCerts, [profile]] =
     await Promise.all([
