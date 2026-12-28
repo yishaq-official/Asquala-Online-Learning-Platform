@@ -13,6 +13,9 @@ const securityHeaders = [
     value: [
       "frame-ancestors 'self'",
       "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
     ].join("; "),
   },
 ];
