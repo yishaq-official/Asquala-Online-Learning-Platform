@@ -25,7 +25,7 @@ export default function PrivacyPage() {
             Asquala Online Learning Platform is a portfolio demonstration application. Account information (name, email, hashed password, and learning progress) is stored solely to power authentication, enrollment tracking, and course completion features inside this demo.
           </p>
           <p>
-            Do not submit real government IDs, sensitive academic records, or live payment credentials. Course payments and instructor payouts are simulated inside the database.
+            Do not submit real government IDs, sensitive academic records, or live payment credentials. Course payments and instructor payouts are simulated for demonstration purposes only.
           </p>
           <p>
             Course video lessons embed publicly hosted YouTube videos via privacy-enhanced mode (<code>youtube-nocookie.com</code>).

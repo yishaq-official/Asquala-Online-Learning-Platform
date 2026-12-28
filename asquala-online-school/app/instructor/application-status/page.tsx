@@ -236,7 +236,7 @@ export default function ApplicationStatusPage() {
                   Official Academic Document Attached
                 </h4>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Encrypted PDF/image archived in Asquala Secure Accreditation Vault. Document is verified with institutional registrars.
+                  Your document is attached and queued for review by the academic team.
                 </p>
               </div>
 

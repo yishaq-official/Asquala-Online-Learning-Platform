@@ -57,7 +57,7 @@ export function PlatformSplitForm() {
       targetEntity: "Platform Revenue Governance",
       targetId: "POL-ROYALTY-ADJUST",
       summary: `Updated domestic royalty split: ${royalty}% instructor net / ${platformTake}% platform share with ETB ${minWithdrawal} minimum withdrawal.`,
-      ipAddress: "197.156.104.22 (Addis Ababa, Ethio Telecom)",
+      ipAddress: "Admin Console",
     });
 
     setIsSaved(true);

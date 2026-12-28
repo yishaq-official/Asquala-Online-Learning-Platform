@@ -49,7 +49,11 @@ export default function AdminLoginPage() {
       });
 
       if (signInError) {
-        setError(signInError.message || "Invalid email or password.");
+        setError(
+          signInError.status && signInError.status >= 500
+            ? "Unable to sign in right now. Please try again shortly."
+            : signInError.message || "Invalid email or password."
+        );
         setIsLoading(false);
         return;
       }
@@ -100,7 +104,7 @@ export default function AdminLoginPage() {
 
         <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-          <span>Role-Verified Session Auth</span>
+          <span>Admin Portal</span>
         </div>
       </div>
 
@@ -122,8 +126,8 @@ export default function AdminLoginPage() {
           <div className="mb-6 p-3 rounded-2xl bg-amber-50/90 border border-amber-200/90 flex items-start gap-3">
             <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div className="text-[11px] text-amber-950 leading-relaxed">
-              <span className="font-bold block text-amber-950">Restricted Authority Area</span>
-              Administrator role verification is enforced server-side. Audit actions are recorded in PostgreSQL.
+              <span className="font-bold block text-amber-950">Authorized Access Only</span>
+              Sign in with your administrator account to continue.
             </div>
           </div>
 
@@ -227,11 +231,8 @@ export default function AdminLoginPage() {
       </div>
 
       <div className="w-full max-w-md mx-auto text-center space-y-1">
-        <p className="text-[11px] font-semibold text-muted-foreground">
-          Federal Democratic Republic of Ethiopia • Ministry of Education Compliant
-        </p>
-        <p className="text-[10px] text-muted-foreground/80">
-          Asquala Academic Review Board • Addis Ababa, Ethiopia
+        <p className="text-[11px] font-medium text-muted-foreground">
+          Asquala Online Learning • Administration
         </p>
       </div>
     </div>

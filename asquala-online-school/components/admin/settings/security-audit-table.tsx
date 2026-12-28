@@ -146,7 +146,7 @@ export function SecurityAuditTable() {
 
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs font-bold self-start sm:self-auto">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-            <span>Cryptographically Verified</span>
+            <span>Audit History</span>
           </div>
         </div>
 

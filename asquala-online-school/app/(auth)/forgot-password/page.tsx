@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
         <div className="p-4 rounded-xl bg-primary-light border border-primary-border text-xs text-primary space-y-2">
           <p className="font-semibold">Reset link requested</p>
           <p className="text-foreground/80">
-            If an account exists for <strong>{email}</strong>, a reset link has been logged to the server console (portfolio dev mode).
+            If an account exists for <strong>{email}</strong>, password reset instructions have been sent.
           </p>
         </div>
       ) : (

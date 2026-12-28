@@ -42,8 +42,10 @@ function InstructorLoginForm() {
 
       if (error) {
         throw new Error(
-          error.message ||
-            "Invalid credentials. Please verify your email and password."
+          error.status && error.status >= 500
+            ? "Unable to sign in right now. Please try again shortly."
+            : error.message ||
+              "Invalid credentials. Please verify your email and password."
         );
       }
 

@@ -80,7 +80,9 @@ function LoginForm() {
 
       if (error) {
         setServerError(
-          error.message || "Invalid email or password. Please try again."
+          error.status && error.status >= 500
+            ? "Unable to sign in right now. Please try again shortly."
+            : error.message || "Invalid email or password. Please try again."
         );
         setIsLoading(false);
         return;

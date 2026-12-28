@@ -104,7 +104,7 @@ export const db = drizzle(pool);`}</pre>
                 <ul className="list-disc pl-5 space-y-1.5 text-sm">
                   <li>Never instantiate database connections inside dynamic route handlers.</li>
                   <li>Always configure connection pools with explicit idle timeouts and pool sizing.</li>
-                  <li>Use schema inference plugins with better-auth for end-to-end type safety.</li>
+                  <li>Use typed session helpers for end-to-end safety.</li>
                 </ul>
               </>
             )}

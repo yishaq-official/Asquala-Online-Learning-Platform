@@ -91,7 +91,7 @@ export function CategoryManager() {
       targetEntity: "Curriculum Taxonomy",
       targetId: slug,
       summary: `Introduced new technology discipline: ${name.trim()} into educator curriculum authoring studio.`,
-      ipAddress: "197.156.104.22 (Addis Ababa, Ethio Telecom)",
+      ipAddress: "Admin Console",
     });
 
     setIsModalOpen(false);

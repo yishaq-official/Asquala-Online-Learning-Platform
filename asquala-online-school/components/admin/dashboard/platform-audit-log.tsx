@@ -27,7 +27,7 @@ export function PlatformAuditLog() {
               Governance Audit Ledger
             </h2>
             <p className="text-[11px] text-muted-foreground">
-              Cryptographically signed board decisions
+              Recent board decisions
             </p>
           </div>
         </div>
