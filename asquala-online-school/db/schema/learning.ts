@@ -116,11 +116,40 @@ export const certificates = pgTable(
     verificationCode: text("verification_code").notNull().unique(),
     gradePercent: integer("grade_percent").default(100).notNull(),
     withDistinction: boolean("with_distinction").default(false).notNull(),
-    issuedAt: timestamp("issued_at").defaultNow().notNull(),
+    status: text("status").default("pending_approval").notNull(), // 'pending_approval' | 'issued' | 'rejected'
+    reviewNote: text("review_note"),
+    reviewedBy: text("reviewed_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    reviewedAt: timestamp("reviewed_at"),
+    requestedAt: timestamp("requested_at").defaultNow().notNull(),
+    issuedAt: timestamp("issued_at"),
   },
   (table) => [
     index("certificates_user_id_idx").on(table.userId),
     index("certificates_course_id_idx").on(table.courseId),
+    index("certificates_status_idx").on(table.status),
+    index("certificates_reviewed_by_idx").on(table.reviewedBy),
+  ]
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    type: text("type").default("info").notNull(),
+    href: text("href"),
+    isRead: boolean("is_read").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("notifications_user_id_idx").on(table.userId),
+    index("notifications_user_read_idx").on(table.userId, table.isRead),
   ]
 );
 

@@ -168,16 +168,22 @@ export interface QuizResult {
   answers: Record<string, string>; // questionId -> selectedOptionId
 }
 
+export type CertificateStatus = "pending_approval" | "issued" | "rejected";
+
 export interface CertificateItem {
   id: string;
+  courseId?: string;
   courseTitle: string;
   courseSlug: string;
   studentName: string;
   instructorName: string;
   issueDate: string;
+  requestedDate?: string;
   verificationCode: string;
   gradePercentage?: number;
   withDistinction?: boolean;
+  status?: CertificateStatus;
+  reviewNote?: string | null;
 }
 
 export interface StudentProfile {
