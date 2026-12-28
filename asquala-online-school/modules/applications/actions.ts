@@ -80,6 +80,16 @@ export async function submitInstructorApplication(
     throw new Error("Sample audition video must be a valid YouTube URL or video ID.");
   }
 
+  const [existing] = await db
+    .select({ status: instructorApplications.status })
+    .from(instructorApplications)
+    .where(eq(instructorApplications.userId, session.user.id))
+    .limit(1);
+
+  if (existing?.status === "approved") {
+    throw new Error("Your instructor application has already been approved.");
+  }
+
   const [saved] = await db
     .insert(instructorApplications)
     .values({
@@ -147,6 +157,18 @@ export async function resubmitApplicationDocument(
 
   if (!existing) {
     throw new Error("Instructor application not found.");
+  }
+
+  if (existing.status !== "action_required") {
+    throw new Error("Documents can only be resubmitted when revisions are requested.");
+  }
+
+  if (
+    !Number.isInteger(educationIndex) ||
+    educationIndex < 0 ||
+    educationIndex >= existing.education.length
+  ) {
+    throw new Error("Invalid education entry selected.");
   }
 
   const nextEducation = existing.education.map((item, idx) =>

@@ -10,7 +10,11 @@ export default async function InstructorCourseQuizzesPage({
 }) {
   const { courseId } = await params;
   const session = await requireRole(["instructor", "admin"], "/instructor/login");
-  const data = await getInstructorCourseForEditor(session.user.id, courseId);
+  const data = await getInstructorCourseForEditor(
+    session.user.id,
+    courseId,
+    session.user.role
+  );
   if (!data) notFound();
 
   return (

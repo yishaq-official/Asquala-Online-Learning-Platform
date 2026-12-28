@@ -287,14 +287,17 @@ export async function getInstructorPayouts(userId: string) {
 
 export async function getInstructorCourseForEditor(
   userId: string,
-  courseId: string
+  courseId: string,
+  userRole?: string | null
 ) {
   const [course] = await db
     .select()
     .from(courses)
     .where(eq(courses.id, courseId))
     .limit(1);
-  if (!course || course.instructorId !== userId) return null;
+  if (!course || (userRole !== "admin" && course.instructorId !== userId)) {
+    return null;
+  }
 
   const mods = await db
     .select()

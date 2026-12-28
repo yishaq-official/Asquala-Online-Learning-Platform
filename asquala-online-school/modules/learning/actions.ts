@@ -21,8 +21,12 @@ import {
   studentProfiles,
   user,
 } from "@/db/schema";
+import { assertCourseAccess } from "@/modules/auth/access";
 import { requireSession } from "@/modules/auth/guards";
-import { gradeQuiz } from "@/modules/assessments/scoring";
+import {
+  computeCertificateGrade,
+  gradeQuiz,
+} from "@/modules/assessments/scoring";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -78,7 +82,7 @@ export async function enrollInCourse(courseId: string) {
   const instructorRoyaltyEtb = Math.round((amountPaidEtb * royaltyPercent) / 100);
   const platformFeeEtb = amountPaidEtb - instructorRoyaltyEtb;
 
-  const [created] = await db
+  const [inserted] = await db
     .insert(enrollments)
     .values({
       id: `enr-${crypto.randomUUID()}`,
@@ -89,7 +93,23 @@ export async function enrollInCourse(courseId: string) {
       instructorRoyaltyEtb,
       platformFeeEtb,
     })
+    .onConflictDoNothing({ target: [enrollments.userId, enrollments.courseId] })
     .returning();
+
+  const created =
+    inserted ??
+    (
+      await db
+        .select()
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.userId, session.user.id),
+            eq(enrollments.courseId, course.id)
+          )
+        )
+        .limit(1)
+    )[0];
 
   revalidatePath("/student/courses");
   revalidatePath("/student/dashboard");
@@ -203,6 +223,31 @@ export async function toggleLessonCompletion(lessonId: string) {
     .where(eq(enrollments.id, enrollment.id));
 
   if (isCourseDone) {
+    const courseQuizzes = await db
+      .select({ id: quizzes.id })
+      .from(quizzes)
+      .where(eq(quizzes.courseId, mod.courseId));
+    const quizIds = courseQuizzes.map((q) => q.id);
+    const attemptRows =
+      quizIds.length > 0
+        ? await db
+            .select({
+              quizId: quizAttempts.quizId,
+              scorePercent: quizAttempts.scorePercent,
+            })
+            .from(quizAttempts)
+            .where(
+              and(
+                eq(quizAttempts.userId, session.user.id),
+                inArray(quizAttempts.quizId, quizIds)
+              )
+            )
+        : [];
+    const { gradePercent, withDistinction } = computeCertificateGrade(
+      quizIds,
+      attemptRows
+    );
+
     const verificationCode = `ASQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
     await db
       .insert(certificates)
@@ -212,8 +257,8 @@ export async function toggleLessonCompletion(lessonId: string) {
         userId: session.user.id,
         courseId: mod.courseId,
         verificationCode,
-        gradePercent: 100,
-        withDistinction: true,
+        gradePercent,
+        withDistinction,
       })
       .onConflictDoNothing({ target: certificates.enrollmentId });
   }
@@ -226,6 +271,23 @@ export async function toggleLessonCompletion(lessonId: string) {
 export async function saveLessonNote(lessonId: string, content: string) {
   const session = await requireSession("/login");
   const safeContent = z.string().max(20000).parse(content);
+
+  const [lessonRow] = await db
+    .select({ courseId: courseModules.courseId })
+    .from(lessons)
+    .innerJoin(courseModules, eq(lessons.moduleId, courseModules.id))
+    .where(eq(lessons.id, lessonId))
+    .limit(1);
+  if (!lessonRow) {
+    throw new Error("Lesson not found.");
+  }
+
+  await assertCourseAccess(
+    session.user.id,
+    session.user.role,
+    lessonRow.courseId,
+    "You must be enrolled in this course to save lesson notes."
+  );
 
   await db
     .insert(lessonNotes)
@@ -263,6 +325,13 @@ export async function submitQuizAttempt(input: {
     .where(eq(quizzes.id, parsed.quizId))
     .limit(1);
   if (!quiz) throw new Error("Quiz not found.");
+
+  await assertCourseAccess(
+    session.user.id,
+    session.user.role,
+    quiz.courseId,
+    "You must be enrolled in this course to submit this quiz."
+  );
 
   const questions = await db
     .select()
