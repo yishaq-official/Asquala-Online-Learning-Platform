@@ -1,0 +1,429 @@
+"use server";
+
+import crypto from "node:crypto";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/db";
+import {
+  certificates,
+  courseModules,
+  courses,
+  enrollments,
+  lessonNotes,
+  lessonProgress,
+  lessons,
+  platformSettings,
+  quizAttempts,
+  quizQuestions,
+  quizzes,
+  session as sessionTable,
+  studentProfiles,
+  user,
+} from "@/db/schema";
+import { requireSession } from "@/modules/auth/guards";
+import { gradeQuiz } from "@/modules/assessments/scoring";
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  headline: z.string().trim().max(160).default(""),
+  bio: z.string().trim().max(2000).default(""),
+  targetSkills: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  weeklyHoursGoal: z.number().int().min(1).max(60).optional(),
+  reminderDays: z.array(z.string()).max(7).optional(),
+  reminderTime: z.string().max(10).optional(),
+  notifyAnnouncements: z.boolean().optional(),
+  notifyDeadlines: z.boolean().optional(),
+  notifyWeeklyDigest: z.boolean().optional(),
+  notifyNewCourses: z.boolean().optional(),
+});
+
+export async function enrollInCourse(courseId: string) {
+  const session = await requireSession("/login");
+
+  const [course] = await db
+    .select()
+    .from(courses)
+    .where(and(eq(courses.id, courseId), eq(courses.status, "published")))
+    .limit(1);
+
+  if (!course) {
+    throw new Error("Published course not found.");
+  }
+
+  const [existing] = await db
+    .select()
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.userId, session.user.id),
+        eq(enrollments.courseId, course.id)
+      )
+    )
+    .limit(1);
+
+  if (existing) {
+    return existing;
+  }
+
+  // Compute royalty split strictly on the server from platform_settings.
+  const [policy] = await db
+    .select()
+    .from(platformSettings)
+    .where(eq(platformSettings.id, "default"))
+    .limit(1);
+
+  const royaltyPercent = policy?.instructorRoyaltyPercent ?? 85;
+  const amountPaidEtb = course.isPaid ? course.priceEtb : 0;
+  const instructorRoyaltyEtb = Math.round((amountPaidEtb * royaltyPercent) / 100);
+  const platformFeeEtb = amountPaidEtb - instructorRoyaltyEtb;
+
+  const [created] = await db
+    .insert(enrollments)
+    .values({
+      id: `enr-${crypto.randomUUID()}`,
+      userId: session.user.id,
+      courseId: course.id,
+      paymentStatus: course.isPaid ? "demo_paid" : "free",
+      amountPaidEtb,
+      instructorRoyaltyEtb,
+      platformFeeEtb,
+    })
+    .returning();
+
+  revalidatePath("/student/courses");
+  revalidatePath("/student/dashboard");
+  revalidatePath(`/student/explore/${course.slug}`);
+  return created;
+}
+
+export async function toggleLessonCompletion(lessonId: string) {
+  const session = await requireSession("/login");
+
+  const [lesson] = await db
+    .select()
+    .from(lessons)
+    .where(eq(lessons.id, lessonId))
+    .limit(1);
+  if (!lesson) throw new Error("Lesson not found.");
+
+  const [mod] = await db
+    .select()
+    .from(courseModules)
+    .where(eq(courseModules.id, lesson.moduleId))
+    .limit(1);
+  if (!mod) throw new Error("Course module not found.");
+
+  const [enrollment] = await db
+    .select()
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.userId, session.user.id),
+        eq(enrollments.courseId, mod.courseId)
+      )
+    )
+    .limit(1);
+  if (!enrollment) {
+    throw new Error("You must be enrolled in this course to track progress.");
+  }
+
+  const [existing] = await db
+    .select()
+    .from(lessonProgress)
+    .where(
+      and(
+        eq(lessonProgress.userId, session.user.id),
+        eq(lessonProgress.lessonId, lessonId)
+      )
+    )
+    .limit(1);
+
+  let completed = false;
+  if (existing) {
+    await db
+      .delete(lessonProgress)
+      .where(
+        and(
+          eq(lessonProgress.userId, session.user.id),
+          eq(lessonProgress.lessonId, lessonId)
+        )
+      );
+  } else {
+    await db.insert(lessonProgress).values({
+      userId: session.user.id,
+      lessonId,
+    });
+    completed = true;
+  }
+
+  // Update enrollment lastAccessedAt & check for course completion certificate.
+  const courseMods = await db
+    .select({ id: courseModules.id })
+    .from(courseModules)
+    .where(eq(courseModules.courseId, mod.courseId));
+
+  const modIds = courseMods.map((m) => m.id);
+  const allCourseLessons =
+    modIds.length > 0
+      ? await db
+          .select({ id: lessons.id })
+          .from(lessons)
+          .where(inArray(lessons.moduleId, modIds))
+      : [];
+
+  const completedRows =
+    allCourseLessons.length > 0
+      ? await db
+          .select({ lessonId: lessonProgress.lessonId })
+          .from(lessonProgress)
+          .where(
+            and(
+              eq(lessonProgress.userId, session.user.id),
+              inArray(
+                lessonProgress.lessonId,
+                allCourseLessons.map((l) => l.id)
+              )
+            )
+          )
+      : [];
+
+  const isCourseDone =
+    allCourseLessons.length > 0 &&
+    completedRows.length === allCourseLessons.length;
+
+  await db
+    .update(enrollments)
+    .set({
+      lastAccessedAt: new Date(),
+      ...(isCourseDone && !enrollment.completedAt
+        ? { completedAt: new Date() }
+        : {}),
+    })
+    .where(eq(enrollments.id, enrollment.id));
+
+  if (isCourseDone) {
+    const verificationCode = `ASQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+    await db
+      .insert(certificates)
+      .values({
+        id: `cert-${crypto.randomUUID()}`,
+        enrollmentId: enrollment.id,
+        userId: session.user.id,
+        courseId: mod.courseId,
+        verificationCode,
+        gradePercent: 100,
+        withDistinction: true,
+      })
+      .onConflictDoNothing({ target: certificates.enrollmentId });
+  }
+
+  revalidatePath("/student/courses");
+  revalidatePath("/student/certificates");
+  return { completed, courseCompleted: isCourseDone };
+}
+
+export async function saveLessonNote(lessonId: string, content: string) {
+  const session = await requireSession("/login");
+  const safeContent = z.string().max(20000).parse(content);
+
+  await db
+    .insert(lessonNotes)
+    .values({
+      userId: session.user.id,
+      lessonId,
+      content: safeContent,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [lessonNotes.userId, lessonNotes.lessonId],
+      set: { content: safeContent, updatedAt: new Date() },
+    });
+
+  return { saved: true };
+}
+
+export async function submitQuizAttempt(input: {
+  quizId: string;
+  answers: Record<string, string>;
+  timeSpentSeconds: number;
+}) {
+  const session = await requireSession("/login");
+  const parsed = z
+    .object({
+      quizId: z.string().min(1),
+      answers: z.record(z.string(), z.string()),
+      timeSpentSeconds: z.number().int().min(0).max(86400).default(0),
+    })
+    .parse(input);
+
+  const [quiz] = await db
+    .select()
+    .from(quizzes)
+    .where(eq(quizzes.id, parsed.quizId))
+    .limit(1);
+  if (!quiz) throw new Error("Quiz not found.");
+
+  const questions = await db
+    .select()
+    .from(quizQuestions)
+    .where(eq(quizQuestions.quizId, quiz.id));
+
+  const graded = gradeQuiz(questions, parsed.answers, quiz.passingScorePercent);
+
+  const [attempt] = await db
+    .insert(quizAttempts)
+    .values({
+      id: `att-${crypto.randomUUID()}`,
+      quizId: quiz.id,
+      userId: session.user.id,
+      answers: parsed.answers,
+      correctCount: graded.correctCount,
+      totalCount: graded.totalCount,
+      scorePercent: graded.scorePercent,
+      passed: graded.passed,
+      timeSpentSeconds: parsed.timeSpentSeconds,
+    })
+    .returning();
+
+  return {
+    attemptId: attempt.id,
+    ...graded,
+    review: questions.map((q) => ({
+      questionId: q.id,
+      selectedOptionId: parsed.answers[q.id] ?? null,
+      correctOptionId: q.correctOptionId,
+      explanation: q.explanation,
+    })),
+  };
+}
+
+export async function verifyCertificateByCode(code: string) {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return null;
+
+  const [row] = await db
+    .select({
+      certificate: certificates,
+      courseTitle: courses.title,
+      courseSlug: courses.slug,
+      studentName: user.name,
+    })
+    .from(certificates)
+    .innerJoin(courses, eq(certificates.courseId, courses.id))
+    .innerJoin(user, eq(certificates.userId, user.id))
+    .where(eq(certificates.verificationCode, normalized))
+    .limit(1);
+
+  return row ?? null;
+}
+
+export async function updateStudentProfile(
+  input: z.input<typeof updateProfileSchema>
+) {
+  const session = await requireSession("/login");
+  const parsed = updateProfileSchema.parse(input);
+
+  await db
+    .update(user)
+    .set({ name: parsed.name, updatedAt: new Date() })
+    .where(eq(user.id, session.user.id));
+
+  await db
+    .insert(studentProfiles)
+    .values({
+      userId: session.user.id,
+      headline: parsed.headline,
+      bio: parsed.bio,
+      targetSkills: parsed.targetSkills,
+      ...(parsed.weeklyHoursGoal !== undefined
+        ? { weeklyHoursGoal: parsed.weeklyHoursGoal }
+        : {}),
+      ...(parsed.reminderDays !== undefined
+        ? { reminderDays: parsed.reminderDays }
+        : {}),
+      ...(parsed.reminderTime !== undefined
+        ? { reminderTime: parsed.reminderTime }
+        : {}),
+      ...(parsed.notifyAnnouncements !== undefined
+        ? { notifyAnnouncements: parsed.notifyAnnouncements }
+        : {}),
+      ...(parsed.notifyDeadlines !== undefined
+        ? { notifyDeadlines: parsed.notifyDeadlines }
+        : {}),
+      ...(parsed.notifyWeeklyDigest !== undefined
+        ? { notifyWeeklyDigest: parsed.notifyWeeklyDigest }
+        : {}),
+      ...(parsed.notifyNewCourses !== undefined
+        ? { notifyNewCourses: parsed.notifyNewCourses }
+        : {}),
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: studentProfiles.userId,
+      set: {
+        headline: parsed.headline,
+        bio: parsed.bio,
+        targetSkills: parsed.targetSkills,
+        ...(parsed.weeklyHoursGoal !== undefined
+          ? { weeklyHoursGoal: parsed.weeklyHoursGoal }
+          : {}),
+        ...(parsed.reminderDays !== undefined
+          ? { reminderDays: parsed.reminderDays }
+          : {}),
+        ...(parsed.reminderTime !== undefined
+          ? { reminderTime: parsed.reminderTime }
+          : {}),
+        ...(parsed.notifyAnnouncements !== undefined
+          ? { notifyAnnouncements: parsed.notifyAnnouncements }
+          : {}),
+        ...(parsed.notifyDeadlines !== undefined
+          ? { notifyDeadlines: parsed.notifyDeadlines }
+          : {}),
+        ...(parsed.notifyWeeklyDigest !== undefined
+          ? { notifyWeeklyDigest: parsed.notifyWeeklyDigest }
+          : {}),
+        ...(parsed.notifyNewCourses !== undefined
+          ? { notifyNewCourses: parsed.notifyNewCourses }
+          : {}),
+        updatedAt: new Date(),
+      },
+    });
+
+  revalidatePath("/student/settings");
+  return { saved: true };
+}
+
+export async function listActiveSessions() {
+  const session = await requireSession("/login");
+  const rows = await db
+    .select({
+      id: sessionTable.id,
+      userAgent: sessionTable.userAgent,
+      ipAddress: sessionTable.ipAddress,
+      createdAt: sessionTable.createdAt,
+      expiresAt: sessionTable.expiresAt,
+    })
+    .from(sessionTable)
+    .where(eq(sessionTable.userId, session.user.id))
+    .orderBy(desc(sessionTable.createdAt));
+
+  return rows.map((row) => ({
+    ...row,
+    isCurrent: row.id === session.session.id,
+  }));
+}
+
+export async function revokeOtherSessions() {
+  const session = await requireSession("/login");
+  await db
+    .delete(sessionTable)
+    .where(
+      and(
+        eq(sessionTable.userId, session.user.id),
+        ne(sessionTable.id, session.session.id)
+      )
+    );
+  revalidatePath("/student/settings");
+  return { revoked: true };
+}

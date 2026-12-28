@@ -119,20 +119,14 @@ export function AccountSecurityForm() {
     setIsUpdatingPassword(true);
 
     try {
-      // Attempt better-auth client changePassword if available
-      if (typeof (authClient as unknown as { changePassword?: (opts: unknown) => Promise<{ error?: { message?: string } }> }).changePassword === "function") {
-        const res = await (authClient as unknown as { changePassword: (opts: unknown) => Promise<{ error?: { message?: string } }> }).changePassword({
-          currentPassword,
-          newPassword,
-          revokeOtherSessions: true,
-        });
+      const { error: changeError } = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+      });
 
-        if (res?.error) {
-          throw new Error(res.error.message || "Failed to update password");
-        }
-      } else {
-        // Fallback simulation for local dev
-        await new Promise((resolve) => setTimeout(resolve, 800));
+      if (changeError) {
+        throw new Error(changeError.message || "Failed to update password");
       }
 
       setPasswordFeedback({
