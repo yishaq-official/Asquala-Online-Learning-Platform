@@ -41,29 +41,34 @@ export const payoutRequests = pgTable(
   (table) => [
     index("payout_requests_instructor_id_idx").on(table.instructorId),
     index("payout_requests_status_idx").on(table.status),
+    index("payout_requests_settled_by_idx").on(table.settledBy),
   ]
 );
 
-export const platformSettings = pgTable("platform_settings", {
-  id: text("id").primaryKey(), // singleton row 'default'
-  instructorRoyaltyPercent: integer("instructor_royalty_percent")
-    .default(85)
-    .notNull(),
-  platformTakeRatePercent: integer("platform_take_rate_percent")
-    .default(15)
-    .notNull(),
-  minimumWithdrawalEtb: integer("minimum_withdrawal_etb")
-    .default(500)
-    .notNull(),
-  payoutSchedule: text("payout_schedule").default("monthly").notNull(), // 'instant' | 'weekly' | 'monthly'
-  telebirrFeeCoveredByPlatform: boolean("telebirr_fee_covered_by_platform")
-    .default(true)
-    .notNull(),
-  updatedBy: text("updated_by").references(() => user.id, {
-    onDelete: "set null",
-  }),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const platformSettings = pgTable(
+  "platform_settings",
+  {
+    id: text("id").primaryKey(), // singleton row 'default'
+    instructorRoyaltyPercent: integer("instructor_royalty_percent")
+      .default(85)
+      .notNull(),
+    platformTakeRatePercent: integer("platform_take_rate_percent")
+      .default(15)
+      .notNull(),
+    minimumWithdrawalEtb: integer("minimum_withdrawal_etb")
+      .default(500)
+      .notNull(),
+    payoutSchedule: text("payout_schedule").default("monthly").notNull(), // 'instant' | 'weekly' | 'monthly'
+    telebirrFeeCoveredByPlatform: boolean("telebirr_fee_covered_by_platform")
+      .default(true)
+      .notNull(),
+    updatedBy: text("updated_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("platform_settings_updated_by_idx").on(table.updatedBy)]
+);
 
 export const auditLogs = pgTable(
   "audit_logs",

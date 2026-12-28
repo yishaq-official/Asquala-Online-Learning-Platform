@@ -69,7 +69,10 @@ export const lessonNotes = pgTable(
     content: text("content").default("").notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.userId, table.lessonId] })]
+  (table) => [
+    primaryKey({ columns: [table.userId, table.lessonId] }),
+    index("lesson_notes_lesson_id_idx").on(table.lessonId),
+  ]
 );
 
 export const quizAttempts = pgTable(
@@ -159,7 +162,10 @@ export const courseAnnouncements = pgTable(
     isPinned: boolean("is_pinned").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("course_announcements_course_id_idx").on(table.courseId)]
+  (table) => [
+    index("course_announcements_course_id_idx").on(table.courseId),
+    index("course_announcements_author_id_idx").on(table.authorId),
+  ]
 );
 
 export const lessonQaThreads = pgTable(
