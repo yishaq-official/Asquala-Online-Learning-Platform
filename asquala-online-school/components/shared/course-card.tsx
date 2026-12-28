@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export interface CourseCardProps {
   title: string;
   category: string;
@@ -7,6 +9,7 @@ export interface CourseCardProps {
   duration: string;
   rating: string;
   price: string;
+  href?: string;
 }
 
 export function CourseCard({
@@ -18,6 +21,7 @@ export function CourseCard({
   duration,
   rating,
   price,
+  href = "/student/explore",
 }: CourseCardProps) {
   return (
     <div className="rounded-xl border border-border bg-background overflow-hidden flex flex-col hover:border-primary-border hover:shadow-xs transition-all">
@@ -34,9 +38,11 @@ export function CourseCard({
       {/* Body Content */}
       <div className="p-6 flex-1 flex flex-col justify-between">
         <div>
-          <h4 className="font-bold text-lg text-foreground hover:text-primary transition-colors cursor-pointer leading-snug">
-            {title}
-          </h4>
+          <Link href={href} className="block">
+            <h4 className="font-bold text-lg text-foreground hover:text-primary transition-colors cursor-pointer leading-snug">
+              {title}
+            </h4>
+          </Link>
           <div className="text-xs text-muted-foreground mt-2 flex items-center gap-2">
             <span>
               Instructor:{" "}
@@ -60,9 +66,12 @@ export function CourseCard({
 
           <div className="flex items-center justify-between">
             <span className="text-lg font-bold text-primary">{price}</span>
-            <button className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary-hover transition-colors">
+            <Link
+              href={href}
+              className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary-hover transition-colors whitespace-nowrap"
+            >
               Enroll Now
-            </button>
+            </Link>
           </div>
         </div>
       </div>

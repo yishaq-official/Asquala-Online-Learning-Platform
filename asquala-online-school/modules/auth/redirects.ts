@@ -15,11 +15,38 @@ export function getDashboardForRole(role: string | null | undefined): string {
   return "/student/dashboard";
 }
 
+export function canAccessPathForRole(
+  path: string,
+  role: string | null | undefined
+): boolean {
+  const pathname = path.split("?")[0].split("#")[0];
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return role === "admin";
+  }
+
+  if (
+    pathname === "/instructor" ||
+    (pathname.startsWith("/instructor/") &&
+      pathname !== "/instructor/login" &&
+      pathname !== "/instructor/apply" &&
+      pathname !== "/instructor/application-status")
+  ) {
+    return role === "instructor";
+  }
+
+  return true;
+}
+
 export function resolvePostLoginRedirect(
   requested: string | null | undefined,
   role: string | null | undefined
 ): string {
-  if (isSafeRedirect(requested) && requested !== "/") {
+  if (
+    isSafeRedirect(requested) &&
+    requested !== "/" &&
+    canAccessPathForRole(requested, role)
+  ) {
     return requested;
   }
   return getDashboardForRole(role);

@@ -66,7 +66,17 @@ function ResetPasswordForm() {
         </p>
       </div>
 
-      {done ? (
+      {!token ? (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-3 text-center">
+          <p className="font-semibold">Reset link is missing or invalid.</p>
+          <Link
+            href="/forgot-password"
+            className="inline-block font-bold underline hover:text-rose-900"
+          >
+            Request a new reset link
+          </Link>
+        </div>
+      ) : done ? (
         <div className="p-4 rounded-xl bg-primary-light border border-primary-border text-xs text-primary space-y-3 text-center">
           <p className="font-semibold">Password updated successfully.</p>
           <Link

@@ -18,11 +18,13 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardForRole } from "@/modules/auth/redirects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +32,15 @@ export default function AdminLoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+
+  const isWrongRoleSignedIn =
+    Boolean(session?.user) && session?.user?.role !== "admin";
+
+  React.useEffect(() => {
+    if (session?.user?.role === "admin") {
+      router.replace("/admin/dashboard");
+    }
+  }, [session, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,6 +143,22 @@ export default function AdminLoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isWrongRoleSignedIn && session?.user && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 space-y-1">
+                <p>
+                  Signed in as <strong>{session.user.email}</strong> (
+                  {session.user.role}). Sign in with an administrator account to
+                  continue.
+                </p>
+                <Link
+                  href={getDashboardForRole(session.user.role)}
+                  className="inline-block font-semibold text-primary hover:underline"
+                >
+                  Go to your dashboard →
+                </Link>
+              </div>
+            )}
+
             {error && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
                 {error}
@@ -146,12 +173,17 @@ export default function AdminLoginPage() {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground block">
+              <label
+                htmlFor="admin-email"
+                className="text-xs font-bold text-foreground block"
+              >
                 Institutional Email
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3" />
                 <Input
+                  id="admin-email"
+                  name="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -164,12 +196,17 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground block">
+              <label
+                htmlFor="admin-password"
+                className="text-xs font-bold text-foreground block"
+              >
                 Administrative Password
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3" />
                 <Input
+                  id="admin-password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -198,11 +235,11 @@ export default function AdminLoginPage() {
               type="submit"
               variant="primary"
               size="md"
-              className="w-full font-bold text-xs gap-2 py-3 shadow-md"
+              className="w-full font-bold text-xs gap-2 py-3 shadow-md whitespace-nowrap inline-flex items-center justify-center"
               isLoading={isLoading}
             >
               <span>Authenticate &amp; Enter Console</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </Button>
           </form>
 

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function CategoriesSection() {
   const categories = [
     {
@@ -105,8 +107,9 @@ export function CategoriesSection() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {categories.map((category, index) => (
-            <div
+            <Link
               key={index}
+              href={`/student/explore?q=${encodeURIComponent(category.title)}`}
               className="p-6 rounded-xl border border-border bg-card hover:border-primary-border hover:shadow-xs transition-all flex flex-col justify-between group cursor-pointer"
             >
               <div>
@@ -126,7 +129,7 @@ export function CategoriesSection() {
                   →
                 </span>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

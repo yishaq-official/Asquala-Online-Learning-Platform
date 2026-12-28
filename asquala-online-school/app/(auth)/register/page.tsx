@@ -110,8 +110,14 @@ export default function RegisterPage() {
 
       {/* Role Selection Segmented Control */}
       <div className="mb-6">
-        <Label className="mb-2 text-center justify-center">I am joining as a</Label>
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-secondary border border-border">
+        <span className="block text-xs font-semibold text-foreground mb-2 text-center">
+          I am joining as a
+        </span>
+        <div
+          role="group"
+          aria-label="Account role"
+          className="grid grid-cols-2 p-1 rounded-xl bg-secondary border border-border"
+        >
           <button
             type="button"
             onClick={() => setSelectedRole("student")}

@@ -1,1 +1,5 @@
-export { default } from "@/app/(auth)/instructor-apply/page";
+import { InstructorApplyClient } from "@/components/instructor/apply/instructor-apply-client";
+
+export default function InstructorApplyPage() {
+  return <InstructorApplyClient />;
+}

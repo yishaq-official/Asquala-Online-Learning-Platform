@@ -6,6 +6,7 @@ import {
 } from "../lib/youtube.ts";
 import {
   isSafeRedirect,
+  canAccessPathForRole,
   resolvePostLoginRedirect,
   getDashboardForRole,
 } from "../modules/auth/redirects.ts";
@@ -58,10 +59,36 @@ test("isSafeRedirect blocks open redirects", () => {
   assert.equal(isSafeRedirect(null), false);
 });
 
-test("resolvePostLoginRedirect honors safe paths and falls back by role", () => {
+test("canAccessPathForRole enforces strict portal boundaries", () => {
+  assert.equal(canAccessPathForRole("/admin/dashboard", "admin"), true);
+  assert.equal(canAccessPathForRole("/admin/dashboard", "instructor"), false);
+  assert.equal(canAccessPathForRole("/admin/dashboard", "student"), false);
+
+  assert.equal(canAccessPathForRole("/instructor/dashboard", "instructor"), true);
+  assert.equal(canAccessPathForRole("/instructor/dashboard", "student"), false);
+  assert.equal(canAccessPathForRole("/instructor/dashboard", "admin"), false);
+
+  assert.equal(canAccessPathForRole("/instructor/apply", "student"), true);
+  assert.equal(canAccessPathForRole("/instructor/application-status", "student"), true);
+  assert.equal(canAccessPathForRole("/student/dashboard", "student"), true);
+});
+
+test("resolvePostLoginRedirect honors safe role-allowed paths and falls back by role", () => {
   assert.equal(
     resolvePostLoginRedirect("https://evil.example", "student"),
     "/student/dashboard"
+  );
+  assert.equal(
+    resolvePostLoginRedirect("/admin/dashboard", "student"),
+    "/student/dashboard"
+  );
+  assert.equal(
+    resolvePostLoginRedirect("/instructor/dashboard", "student"),
+    "/student/dashboard"
+  );
+  assert.equal(
+    resolvePostLoginRedirect("/admin/users", "instructor"),
+    "/instructor/dashboard"
   );
   assert.equal(
     resolvePostLoginRedirect("/", "admin"),

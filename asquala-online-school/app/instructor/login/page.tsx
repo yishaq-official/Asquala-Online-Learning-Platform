@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardForRole } from "@/modules/auth/redirects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -20,12 +21,13 @@ function InstructorLoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const isWrongRoleSignedIn =
+    Boolean(session?.user) && session?.user?.role !== "instructor";
+
+  // Strictly redirect only accredited instructors to the Instructor Studio.
   React.useEffect(() => {
-    if (!session?.user) return;
-    if (session.user.role === "instructor" || session.user.role === "admin") {
+    if (session?.user?.role === "instructor") {
       router.replace("/instructor/dashboard");
-    } else {
-      router.replace("/instructor/application-status");
     }
   }, [session, router]);
 
@@ -49,12 +51,16 @@ function InstructorLoginForm() {
         );
       }
 
-      const userRole = data?.user?.role;
-      if (userRole === "instructor" || userRole === "admin") {
-        router.push("/instructor/dashboard");
-      } else {
-        router.push("/instructor/application-status");
+      if (data?.user?.role !== "instructor") {
+        await authClient.signOut();
+        setErrorMessage(
+          "Access denied. This portal is for accredited instructor accounts only. Please use the main Sign In page."
+        );
+        setIsLoading(false);
+        return;
       }
+
+      router.push("/instructor/dashboard");
       router.refresh();
     } catch (err: unknown) {
       const msg =
@@ -99,6 +105,22 @@ function InstructorLoginForm() {
         </div>
 
         <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+          {isWrongRoleSignedIn && session?.user && (
+            <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs space-y-2">
+              <p>
+                You are currently signed in as{" "}
+                <strong>{session.user.email}</strong> ({session.user.role}).
+                Use an instructor account to enter Teacher Studio.
+              </p>
+              <Link
+                href={getDashboardForRole(session.user.role)}
+                className="inline-block font-semibold text-primary hover:underline"
+              >
+                Go to your dashboard →
+              </Link>
+            </div>
+          )}
+
           {errorMessage && (
             <div className="p-3.5 rounded-xl border border-destructive/20 bg-destructive/10 text-destructive text-xs font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -108,11 +130,12 @@ function InstructorLoginForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="email" required>
+              <Label htmlFor="instructor-email" required>
                 Instructor Email
               </Label>
               <Input
-                id="email"
+                id="instructor-email"
+                name="email"
                 type="email"
                 placeholder="instructor@example.com"
                 value={email}
@@ -124,7 +147,7 @@ function InstructorLoginForm() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password" required>
+                <Label htmlFor="instructor-password" required>
                   Password
                 </Label>
                 <Link
@@ -135,7 +158,8 @@ function InstructorLoginForm() {
                 </Link>
               </div>
               <PasswordInput
-                id="password"
+                id="instructor-password"
+                name="password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -149,9 +173,9 @@ function InstructorLoginForm() {
               variant="primary"
               size="md"
               isLoading={isLoading}
-              className="w-full gap-2 shadow-xs mt-2"
+              className="w-full gap-2 shadow-xs mt-2 whitespace-nowrap"
             >
-              <LogIn className="w-4 h-4" />
+              <LogIn className="w-4 h-4 shrink-0" />
               <span>Sign In to Studio</span>
             </Button>
           </form>
@@ -163,11 +187,11 @@ function InstructorLoginForm() {
             <span>New to Teaching on Asquala?</span>
           </div>
           <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-            Join our accredited educator network. Submit your university degrees and technical experience for review.
+            Submit your credentials and experience to apply as an instructor.
           </p>
           <div className="pt-1">
             <Link
-              href="/instructor-apply"
+              href="/instructor/apply"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
             >
               <span>Submit Educator Application</span>

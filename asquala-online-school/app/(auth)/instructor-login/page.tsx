@@ -1,1 +1,5 @@
-export { default } from "@/app/instructor/login/page";
+import { redirect } from "next/navigation";
+
+export default function InstructorLoginAliasPage() {
+  redirect("/instructor/login");
+}

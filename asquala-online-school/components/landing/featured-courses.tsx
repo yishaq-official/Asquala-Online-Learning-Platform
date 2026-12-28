@@ -51,8 +51,8 @@ export function FeaturedCourses() {
             </h3>
           </div>
           <Link
-            href="#courses"
-            className="text-sm font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 mt-2 md:mt-0"
+            href="/student/explore"
+            className="text-sm font-semibold text-primary hover:text-primary-hover flex items-center gap-1.5 mt-2 md:mt-0 whitespace-nowrap"
           >
             View all courses <span>→</span>
           </Link>

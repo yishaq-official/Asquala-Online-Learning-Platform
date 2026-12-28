@@ -28,22 +28,22 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-border bg-card/95 backdrop-blur-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3.5 group">
+        <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 group shrink-0">
           <div className="relative transition-transform group-hover:scale-105">
             <Image
               src="/images/logo.png"
               alt="Asquala Logo"
               width={56}
               height={56}
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain"
+              className="w-10 h-10 sm:w-14 sm:h-14 object-contain"
               priority
             />
           </div>
           <div className="flex flex-col">
-            <span className="font-bold text-2xl sm:text-[26px] tracking-tight text-foreground leading-none">
+            <span className="font-bold text-xl sm:text-[26px] tracking-tight text-foreground leading-none whitespace-nowrap">
               Asquala
             </span>
-            <span className="text-[11px] uppercase font-semibold tracking-wider text-muted-foreground mt-1">
+            <span className="hidden sm:inline text-[11px] uppercase font-semibold tracking-wider text-muted-foreground mt-1 whitespace-nowrap">
               Online Learning
             </span>
           </div>
@@ -121,16 +121,16 @@ export function Navbar() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <Link
                 href="/login"
-                className="px-4 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
+                className="px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-foreground hover:text-primary transition-colors whitespace-nowrap"
               >
                 Sign In
               </Link>
               <Link
                 href="/register"
-                className="px-4 py-2 text-sm font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors"
+                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors whitespace-nowrap"
               >
                 Get Started
               </Link>
