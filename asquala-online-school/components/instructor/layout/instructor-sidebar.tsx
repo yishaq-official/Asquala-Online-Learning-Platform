@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useInstructorUiStore } from "@/stores/instructor-ui-store";
 import {
+  Award,
   LayoutDashboard,
   BookOpen,
   BarChart3,
@@ -15,7 +16,6 @@ import {
   GraduationCap,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -38,6 +38,11 @@ const NAV_ITEMS = [
     label: "Student Q&A",
     href: "/instructor/qa",
     icon: MessageSquare,
+  },
+  {
+    label: "Certificates",
+    href: "/instructor/certificates",
+    icon: Award,
   },
   {
     label: "Earnings & Payouts",

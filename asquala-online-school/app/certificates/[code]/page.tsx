@@ -45,7 +45,9 @@ export default async function CertificateVerificationPage({
           <div>
             <span className="text-muted-foreground block">Issued On</span>
             <span className="font-semibold text-foreground">
-              {new Date(record.certificate.issuedAt).toLocaleDateString()}
+              {record.certificate.issuedAt
+                ? new Date(record.certificate.issuedAt).toLocaleDateString()
+                : "—"}
             </span>
           </div>
           <div>

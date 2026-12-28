@@ -27,6 +27,7 @@ import {
   computeCertificateGrade,
   gradeQuiz,
 } from "@/modules/assessments/scoring";
+import { createNotification } from "@/modules/notifications/server";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -222,50 +223,265 @@ export async function toggleLessonCompletion(lessonId: string) {
     })
     .where(eq(enrollments.id, enrollment.id));
 
-  if (isCourseDone) {
-    const courseQuizzes = await db
-      .select({ id: quizzes.id })
-      .from(quizzes)
-      .where(eq(quizzes.courseId, mod.courseId));
-    const quizIds = courseQuizzes.map((q) => q.id);
-    const attemptRows =
-      quizIds.length > 0
-        ? await db
-            .select({
-              quizId: quizAttempts.quizId,
-              scorePercent: quizAttempts.scorePercent,
-            })
-            .from(quizAttempts)
-            .where(
-              and(
-                eq(quizAttempts.userId, session.user.id),
-                inArray(quizAttempts.quizId, quizIds)
-              )
-            )
-        : [];
-    const { gradePercent, withDistinction } = computeCertificateGrade(
-      quizIds,
-      attemptRows
-    );
-
-    const verificationCode = `ASQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
-    await db
-      .insert(certificates)
-      .values({
-        id: `cert-${crypto.randomUUID()}`,
-        enrollmentId: enrollment.id,
-        userId: session.user.id,
-        courseId: mod.courseId,
-        verificationCode,
-        gradePercent,
-        withDistinction,
-      })
-      .onConflictDoNothing({ target: certificates.enrollmentId });
-  }
-
   revalidatePath("/student/courses");
   revalidatePath("/student/certificates");
   return { completed, courseCompleted: isCourseDone };
+}
+
+export async function markLessonCompleted(lessonId: string) {
+  const session = await requireSession("/login");
+
+  const [lesson] = await db
+    .select()
+    .from(lessons)
+    .where(eq(lessons.id, lessonId))
+    .limit(1);
+  if (!lesson) throw new Error("Lesson not found.");
+
+  const [mod] = await db
+    .select()
+    .from(courseModules)
+    .where(eq(courseModules.id, lesson.moduleId))
+    .limit(1);
+  if (!mod) throw new Error("Course module not found.");
+
+  const [enrollment] = await db
+    .select()
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.userId, session.user.id),
+        eq(enrollments.courseId, mod.courseId)
+      )
+    )
+    .limit(1);
+  if (!enrollment) {
+    throw new Error("You must be enrolled in this course to track progress.");
+  }
+
+  await db
+    .insert(lessonProgress)
+    .values({
+      userId: session.user.id,
+      lessonId,
+    })
+    .onConflictDoNothing({
+      target: [lessonProgress.userId, lessonProgress.lessonId],
+    });
+
+  const courseMods = await db
+    .select({ id: courseModules.id })
+    .from(courseModules)
+    .where(eq(courseModules.courseId, mod.courseId));
+
+  const modIds = courseMods.map((m) => m.id);
+  const allCourseLessons =
+    modIds.length > 0
+      ? await db
+          .select({ id: lessons.id })
+          .from(lessons)
+          .where(inArray(lessons.moduleId, modIds))
+      : [];
+
+  const completedRows =
+    allCourseLessons.length > 0
+      ? await db
+          .select({ lessonId: lessonProgress.lessonId })
+          .from(lessonProgress)
+          .where(
+            and(
+              eq(lessonProgress.userId, session.user.id),
+              inArray(
+                lessonProgress.lessonId,
+                allCourseLessons.map((l) => l.id)
+              )
+            )
+          )
+      : [];
+
+  const isCourseDone =
+    allCourseLessons.length > 0 &&
+    completedRows.length === allCourseLessons.length;
+
+  await db
+    .update(enrollments)
+    .set({
+      lastAccessedAt: new Date(),
+      ...(isCourseDone && !enrollment.completedAt
+        ? { completedAt: new Date() }
+        : {}),
+    })
+    .where(eq(enrollments.id, enrollment.id));
+
+  revalidatePath("/student/courses");
+  revalidatePath("/student/certificates");
+  return {
+    completed: true,
+    completedCount: completedRows.length,
+    totalCount: allCourseLessons.length,
+    courseCompleted: isCourseDone,
+  };
+}
+
+export async function requestCourseCertificate(courseId: string) {
+  const session = await requireSession("/login");
+
+  const [course] = await db
+    .select()
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  if (!course) throw new Error("Course not found.");
+
+  const [enrollment] = await db
+    .select()
+    .from(enrollments)
+    .where(
+      and(
+        eq(enrollments.userId, session.user.id),
+        eq(enrollments.courseId, course.id)
+      )
+    )
+    .limit(1);
+  if (!enrollment) {
+    throw new Error("You must be enrolled in this course to request a certificate.");
+  }
+
+  const courseMods = await db
+    .select({ id: courseModules.id })
+    .from(courseModules)
+    .where(eq(courseModules.courseId, course.id));
+  const modIds = courseMods.map((m) => m.id);
+  const allLessons =
+    modIds.length > 0
+      ? await db
+          .select({ id: lessons.id })
+          .from(lessons)
+          .where(inArray(lessons.moduleId, modIds))
+      : [];
+
+  const completedRows =
+    allLessons.length > 0
+      ? await db
+          .select({ lessonId: lessonProgress.lessonId })
+          .from(lessonProgress)
+          .where(
+            and(
+              eq(lessonProgress.userId, session.user.id),
+              inArray(
+                lessonProgress.lessonId,
+                allLessons.map((l) => l.id)
+              )
+            )
+          )
+      : [];
+
+  if (allLessons.length === 0 || completedRows.length < allLessons.length) {
+    throw new Error(
+      `Complete all lessons before requesting your certificate (${completedRows.length}/${allLessons.length} done).`
+    );
+  }
+
+  const [existing] = await db
+    .select()
+    .from(certificates)
+    .where(eq(certificates.enrollmentId, enrollment.id))
+    .limit(1);
+
+  if (existing?.status === "issued") {
+    return {
+      status: "issued" as const,
+      verificationCode: existing.verificationCode,
+    };
+  }
+  if (existing?.status === "pending_approval") {
+    return {
+      status: "pending_approval" as const,
+      verificationCode: existing.verificationCode,
+    };
+  }
+
+  const courseQuizzes = await db
+    .select({ id: quizzes.id })
+    .from(quizzes)
+    .where(eq(quizzes.courseId, course.id));
+  const quizIds = courseQuizzes.map((q) => q.id);
+  const attemptRows =
+    quizIds.length > 0
+      ? await db
+          .select({
+            quizId: quizAttempts.quizId,
+            scorePercent: quizAttempts.scorePercent,
+          })
+          .from(quizAttempts)
+          .where(
+            and(
+              eq(quizAttempts.userId, session.user.id),
+              inArray(quizAttempts.quizId, quizIds)
+            )
+          )
+      : [];
+
+  const { gradePercent, withDistinction } = computeCertificateGrade(
+    quizIds,
+    attemptRows
+  );
+
+  const verificationCode =
+    existing?.verificationCode ??
+    `ASQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+
+  if (existing) {
+    await db
+      .update(certificates)
+      .set({
+        status: "pending_approval",
+        gradePercent,
+        withDistinction,
+        reviewNote: null,
+        reviewedBy: null,
+        reviewedAt: null,
+        requestedAt: new Date(),
+        issuedAt: null,
+      })
+      .where(eq(certificates.id, existing.id));
+  } else {
+    await db.insert(certificates).values({
+      id: `cert-${crypto.randomUUID()}`,
+      enrollmentId: enrollment.id,
+      userId: session.user.id,
+      courseId: course.id,
+      verificationCode,
+      gradePercent,
+      withDistinction,
+      status: "pending_approval",
+      requestedAt: new Date(),
+      issuedAt: null,
+    });
+  }
+
+  await db
+    .update(enrollments)
+    .set({ completedAt: enrollment.completedAt ?? new Date() })
+    .where(eq(enrollments.id, enrollment.id));
+
+  await createNotification({
+    userId: course.instructorId,
+    title: "Certificate Approval Requested",
+    body: `${session.user.name} completed "${course.title}" (${gradePercent}%) and requested a certificate.`,
+    type: "certificate_request",
+    href: "/instructor/certificates",
+  });
+
+  revalidatePath("/student/courses");
+  revalidatePath(`/student/courses/${course.slug}`);
+  revalidatePath("/student/certificates");
+  revalidatePath("/instructor/certificates");
+  return {
+    status: "pending_approval" as const,
+    verificationCode,
+    gradePercent,
+  };
 }
 
 export async function saveLessonNote(lessonId: string, content: string) {
@@ -381,7 +597,12 @@ export async function verifyCertificateByCode(code: string) {
     .from(certificates)
     .innerJoin(courses, eq(certificates.courseId, courses.id))
     .innerJoin(user, eq(certificates.userId, user.id))
-    .where(eq(certificates.verificationCode, normalized))
+    .where(
+      and(
+        eq(certificates.verificationCode, normalized),
+        eq(certificates.status, "issued")
+      )
+    )
     .limit(1);
 
   return row ?? null;

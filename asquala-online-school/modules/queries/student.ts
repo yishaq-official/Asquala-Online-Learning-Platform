@@ -10,6 +10,7 @@ import {
   enrollments,
   lessonProgress,
   lessons,
+  quizAttempts,
   quizQuestions,
   quizzes,
   studentProfiles,
@@ -29,6 +30,7 @@ import type {
   StudentProfile,
   StudentStats,
   CertificateItem,
+  CertificateStatus,
 } from "@/types/student";
 
 function mapDifficulty(level: string): DifficultyLevel {
@@ -318,6 +320,19 @@ export async function getStudentCourseDetailBySlug(
   course: CourseDetail;
   announcements: CourseAnnouncement[];
   completedLessonIds: string[];
+  courseQuizzes: {
+    id: string;
+    title: string;
+    passingScorePercent: number;
+    bestScorePercent: number | null;
+    passed: boolean;
+  }[];
+  certificate: {
+    status: CertificateStatus;
+    verificationCode: string;
+    reviewNote: string | null;
+    gradePercent: number;
+  } | null;
   isEnrolled: boolean;
 } | null> {
   const [row] = await db
@@ -392,6 +407,71 @@ export async function getStudentCourseDetailBySlug(
       : [];
 
   const completedLessonIds = progressRows.map((p) => p.lessonId);
+  const enrollmentId = enrollmentRows[0]?.id ?? null;
+
+  const [courseQuizRows, certRows] = await Promise.all([
+    db
+      .select({
+        id: quizzes.id,
+        title: quizzes.title,
+        passingScorePercent: quizzes.passingScorePercent,
+      })
+      .from(quizzes)
+      .where(eq(quizzes.courseId, row.course.id)),
+    enrollmentId
+      ? db
+          .select({
+            status: certificates.status,
+            verificationCode: certificates.verificationCode,
+            reviewNote: certificates.reviewNote,
+            gradePercent: certificates.gradePercent,
+          })
+          .from(certificates)
+          .where(eq(certificates.enrollmentId, enrollmentId))
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+
+  const quizIds = courseQuizRows.map((q) => q.id);
+  const attemptRows =
+    quizIds.length > 0
+      ? await db
+          .select({
+            quizId: quizAttempts.quizId,
+            scorePercent: quizAttempts.scorePercent,
+            passed: quizAttempts.passed,
+          })
+          .from(quizAttempts)
+          .where(
+            and(
+              eq(quizAttempts.userId, userId),
+              inArray(quizAttempts.quizId, quizIds)
+            )
+          )
+      : [];
+
+  const courseQuizzes = courseQuizRows.map((q) => {
+    const qAttempts = attemptRows.filter((a) => a.quizId === q.id);
+    const bestScorePercent =
+      qAttempts.length > 0
+        ? Math.max(...qAttempts.map((a) => a.scorePercent))
+        : null;
+    return {
+      ...q,
+      bestScorePercent,
+      passed: qAttempts.some((a) => a.passed),
+    };
+  });
+
+  const certificate = certRows[0]
+    ? {
+        status: certRows[0].status as CertificateStatus,
+        verificationCode: certRows[0].verificationCode,
+        reviewNote: certRows[0].reviewNote,
+        gradePercent: certRows[0].gradePercent,
+      }
+    : null;
+
   const totalMinutes = lessonRows.reduce((s, l) => s + l.durationMinutes, 0);
   const avgRating =
     reviewRows.length > 0
@@ -404,6 +484,8 @@ export async function getStudentCourseDetailBySlug(
   return {
     isEnrolled: enrollmentRows.length > 0,
     completedLessonIds,
+    courseQuizzes,
+    certificate,
     announcements: announcementRows.map((a) => ({
       id: a.announcement.id,
       title: a.announcement.title,
@@ -530,7 +612,7 @@ export async function getStudentCertificates(
     .innerJoin(courses, eq(certificates.courseId, courses.id))
     .innerJoin(user, eq(certificates.userId, user.id))
     .where(eq(certificates.userId, userId))
-    .orderBy(desc(certificates.issuedAt));
+    .orderBy(desc(certificates.requestedAt));
 
   const instIds = [...new Set(rows.map((r) => r.instructorId))];
   const instRows =
@@ -544,14 +626,18 @@ export async function getStudentCertificates(
 
   return rows.map((r) => ({
     id: r.cert.id,
+    courseId: r.cert.courseId,
     courseTitle: r.courseTitle,
     courseSlug: r.courseSlug,
     studentName: r.studentName,
     instructorName: instMap.get(r.instructorId) ?? "Asquala Instructor",
-    issueDate: r.cert.issuedAt.toLocaleDateString(),
+    issueDate: r.cert.issuedAt ? r.cert.issuedAt.toLocaleDateString() : "",
+    requestedDate: r.cert.requestedAt.toLocaleDateString(),
     verificationCode: r.cert.verificationCode,
     gradePercentage: r.cert.gradePercent,
     withDistinction: r.cert.withDistinction,
+    status: r.cert.status as CertificateStatus,
+    reviewNote: r.cert.reviewNote,
   }));
 }
 

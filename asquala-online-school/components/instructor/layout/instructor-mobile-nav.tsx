@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useInstructorUiStore } from "@/stores/instructor-ui-store";
 import { authClient } from "@/lib/auth-client";
 import {
+  Award,
   LayoutDashboard,
   BookOpen,
   BarChart3,
@@ -39,6 +40,11 @@ const NAV_ITEMS = [
     label: "Student Q&A",
     href: "/instructor/qa",
     icon: MessageSquare,
+  },
+  {
+    label: "Certificates",
+    href: "/instructor/certificates",
+    icon: Award,
   },
   {
     label: "Earnings & Payouts",
