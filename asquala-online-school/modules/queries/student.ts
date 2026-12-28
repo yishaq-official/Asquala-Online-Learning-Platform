@@ -15,6 +15,7 @@ import {
   studentProfiles,
   user,
 } from "@/db/schema";
+import { canAccessCourseContent } from "@/modules/auth/access";
 import type {
   CourseAnnouncement,
   CourseCatalogItem,
@@ -24,7 +25,7 @@ import type {
   EnrolledCourseItem,
   JumpBackInItem,
   LearningPreferences,
-  QuizDetail,
+  StudentQuizDetail,
   StudentProfile,
   StudentStats,
   CertificateItem,
@@ -462,8 +463,10 @@ export async function getStudentCourseDetailBySlug(
 }
 
 export async function getStudentQuizById(
-  quizId: string
-): Promise<QuizDetail | null> {
+  quizId: string,
+  userId: string,
+  userRole?: string | null
+): Promise<StudentQuizDetail | null> {
   const [quizRow] = await db
     .select({
       quiz: quizzes,
@@ -477,8 +480,20 @@ export async function getStudentQuizById(
 
   if (!quizRow) return null;
 
+  const allowed = await canAccessCourseContent(
+    userId,
+    userRole,
+    quizRow.quiz.courseId
+  );
+  if (!allowed) return null;
+
   const qs = await db
-    .select()
+    .select({
+      id: quizQuestions.id,
+      questionText: quizQuestions.questionText,
+      codeSnippet: quizQuestions.codeSnippet,
+      options: quizQuestions.options,
+    })
     .from(quizQuestions)
     .where(eq(quizQuestions.quizId, quizId))
     .orderBy(asc(quizQuestions.sortOrder));
@@ -496,8 +511,6 @@ export async function getStudentQuizById(
       questionText: q.questionText,
       codeSnippet: q.codeSnippet ?? undefined,
       options: q.options,
-      correctOptionId: q.correctOptionId,
-      explanation: q.explanation,
     })),
   };
 }

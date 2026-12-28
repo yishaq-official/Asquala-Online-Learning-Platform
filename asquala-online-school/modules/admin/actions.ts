@@ -13,6 +13,7 @@ import {
   instructorApplications,
   payoutRequests,
   platformSettings,
+  session as sessionTable,
   user,
 } from "@/db/schema";
 import { requireRole } from "@/modules/auth/guards";
@@ -247,10 +248,18 @@ export async function toggleUserSuspension(targetUserId: string) {
   if (!target) throw new Error("User not found.");
 
   const nextStatus = target.status === "suspended" ? "active" : "suspended";
-  await db
-    .update(user)
-    .set({ status: nextStatus, updatedAt: new Date() })
-    .where(eq(user.id, targetUserId));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(user)
+      .set({ status: nextStatus, updatedAt: new Date() })
+      .where(eq(user.id, targetUserId));
+
+    if (nextStatus === "suspended") {
+      await tx
+        .delete(sessionTable)
+        .where(eq(sessionTable.userId, targetUserId));
+    }
+  });
 
   await recordAuditLog({
     actorId: session.user.id,

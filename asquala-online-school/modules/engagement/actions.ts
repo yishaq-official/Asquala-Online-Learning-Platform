@@ -7,12 +7,15 @@ import { z } from "zod";
 import { db } from "@/db";
 import {
   courseAnnouncements,
+  courseModules,
   courseReviews,
   courses,
   enrollments,
   lessonQaReplies,
   lessonQaThreads,
+  lessons,
 } from "@/db/schema";
+import { assertCourseAccess } from "@/modules/auth/access";
 import { requireRole, requireSession } from "@/modules/auth/guards";
 
 export async function createCourseReview(input: {
@@ -119,6 +122,24 @@ export async function createQaThread(input: {
     })
     .parse(input);
 
+  const [lessonRow] = await db
+    .select({ courseId: courseModules.courseId })
+    .from(lessons)
+    .innerJoin(courseModules, eq(lessons.moduleId, courseModules.id))
+    .where(eq(lessons.id, parsed.lessonId))
+    .limit(1);
+
+  if (!lessonRow || lessonRow.courseId !== parsed.courseId) {
+    throw new Error("Lesson does not belong to the specified course.");
+  }
+
+  await assertCourseAccess(
+    session.user.id,
+    session.user.role,
+    parsed.courseId,
+    "You must be enrolled in this course to ask a question."
+  );
+
   const [created] = await db
     .insert(lessonQaThreads)
     .values({
@@ -138,6 +159,23 @@ export async function createQaThread(input: {
 export async function replyToQaThread(threadId: string, body: string) {
   const session = await requireSession("/login");
   const safeBody = z.string().trim().min(1).max(3000).parse(body);
+
+  const [thread] = await db
+    .select({ id: lessonQaThreads.id, courseId: lessonQaThreads.courseId })
+    .from(lessonQaThreads)
+    .where(eq(lessonQaThreads.id, threadId))
+    .limit(1);
+
+  if (!thread) {
+    throw new Error("Q&A thread not found.");
+  }
+
+  await assertCourseAccess(
+    session.user.id,
+    session.user.role,
+    thread.courseId,
+    "You must be enrolled in this course to reply to this thread."
+  );
 
   const [created] = await db
     .insert(lessonQaReplies)

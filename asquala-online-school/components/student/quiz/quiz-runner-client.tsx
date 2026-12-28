@@ -5,13 +5,13 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { submitQuizAttempt } from "@/modules/learning/actions";
-import type { QuizDetail } from "@/types/student";
+import type { StudentQuizDetail } from "@/types/student";
 
 export function QuizRunnerClient({
   quiz,
   courseSlug,
 }: {
-  quiz: QuizDetail;
+  quiz: StudentQuizDetail;
   courseSlug: string;
 }) {
   const [answers, setAnswers] = React.useState<Record<string, string>>({});

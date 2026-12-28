@@ -134,6 +134,16 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface PublicQuizQuestion {
+  id: string;
+  questionText: string;
+  codeSnippet?: string;
+  options: {
+    id: string;
+    text: string;
+  }[];
+}
+
 export interface QuizDetail {
   id: string;
   title: string;
@@ -143,6 +153,10 @@ export interface QuizDetail {
   durationMinutes: number;
   passingScorePercentage: number;
   questions: QuizQuestion[];
+}
+
+export interface StudentQuizDetail extends Omit<QuizDetail, "questions"> {
+  questions: PublicQuizQuestion[];
 }
 
 export interface QuizResult {

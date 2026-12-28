@@ -10,9 +10,9 @@ export default async function StudentQuizPage({
   params: Promise<{ slug: string; quizId: string }>;
 }) {
   const { slug, quizId } = await params;
-  await requireSession("/login");
-  const quiz = await getStudentQuizById(quizId);
-  if (!quiz) notFound();
+  const session = await requireSession("/login");
+  const quiz = await getStudentQuizById(quizId, session.user.id, session.user.role);
+  if (!quiz || quiz.courseSlug !== slug) notFound();
 
   return <QuizRunnerClient quiz={quiz} courseSlug={slug} />;
 }
