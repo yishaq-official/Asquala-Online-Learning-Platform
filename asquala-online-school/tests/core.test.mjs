@@ -10,7 +10,11 @@ import {
   resolvePostLoginRedirect,
   getDashboardForRole,
 } from "../modules/auth/redirects.ts";
-import { gradeQuiz } from "../modules/assessments/scoring.ts";
+import {
+  computeCertificateGrade,
+  gradeQuiz,
+  stripQuizAnswers,
+} from "../modules/assessments/scoring.ts";
 
 test("extractYouTubeVideoId accepts valid YouTube formats and rejects unsafe URLs", () => {
   assert.equal(
@@ -137,4 +141,68 @@ test("gradeQuiz computes deterministic server-side scores", () => {
     scorePercent: 0,
     passed: false,
   });
+});
+
+test("stripQuizAnswers removes correctOptionId and explanation before client delivery", () => {
+  const raw = [
+    {
+      id: "q1",
+      questionText: "2 + 2?",
+      options: [
+        { id: "a", text: "3" },
+        { id: "b", text: "4" },
+      ],
+      correctOptionId: "b",
+      explanation: "Basic arithmetic.",
+    },
+  ];
+  const stripped = stripQuizAnswers(raw);
+  assert.equal(stripped.length, 1);
+  assert.equal("correctOptionId" in stripped[0], false);
+  assert.equal("explanation" in stripped[0], false);
+  assert.equal(stripped[0].questionText, "2 + 2?");
+  assert.deepEqual(stripped[0].options, raw[0].options);
+});
+
+test("computeCertificateGrade derives real grade and distinction from best quiz attempts", () => {
+  assert.deepEqual(computeCertificateGrade([], []), {
+    gradePercent: 100,
+    withDistinction: true,
+  });
+
+  // Unattempted quiz counts as 0 instead of fabricating 100%
+  assert.deepEqual(computeCertificateGrade(["qz1", "qz2"], []), {
+    gradePercent: 0,
+    withDistinction: false,
+  });
+
+  // Uses best attempt per quiz
+  assert.deepEqual(
+    computeCertificateGrade(
+      ["qz1", "qz2"],
+      [
+        { quizId: "qz1", scorePercent: 60 },
+        { quizId: "qz1", scorePercent: 100 },
+        { quizId: "qz2", scorePercent: 80 },
+      ]
+    ),
+    {
+      gradePercent: 90,
+      withDistinction: true,
+    }
+  );
+
+  assert.deepEqual(
+    computeCertificateGrade(
+      ["qz1", "qz2"],
+      [
+        { quizId: "qz1", scorePercent: 80 },
+        { quizId: "qz2", scorePercent: 70 },
+      ]
+    ),
+    {
+      gradePercent: 75,
+      withDistinction: false,
+    }
+  );
 });
