@@ -16,7 +16,147 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { SafeMarkdown } from "@/components/shared/safe-markdown";
-import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
+import { extractYouTubeVideoId } from "@/lib/youtube";
+
+type YTPlayerInstance = { destroy: () => void };
+type YTNamespace = {
+  Player: new (
+    el: HTMLElement,
+    options: {
+      host?: string;
+      videoId: string;
+      playerVars?: Record<string, string | number>;
+      events?: {
+        onStateChange?: (event: { data: number }) => void;
+      };
+    }
+  ) => YTPlayerInstance;
+};
+
+declare global {
+  interface Window {
+    YT?: YTNamespace;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let ytApiPromise: Promise<YTNamespace> | null = null;
+
+function loadYouTubeIframeApi(): Promise<YTNamespace> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("YouTube API requires a browser"));
+  }
+  if (window.YT?.Player) {
+    return Promise.resolve(window.YT);
+  }
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise((resolve) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      if (window.YT?.Player) {
+        resolve(window.YT);
+      }
+    };
+    const existing = document.querySelector(
+      'script[src="https://www.youtube.com/iframe_api"]'
+    );
+    if (!existing) {
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+
+  return ytApiPromise;
+}
+
+function YouTubeEmbedWithEndDetection({
+  videoId,
+  title,
+  onEnded,
+}: {
+  videoId: string;
+  title: string;
+  onEnded?: () => void;
+}) {
+  const hostRef = React.useRef<HTMLDivElement>(null);
+  const onEndedRef = React.useRef(onEnded);
+
+  React.useEffect(() => {
+    onEndedRef.current = onEnded;
+  }, [onEnded]);
+
+  React.useEffect(() => {
+    let disposed = false;
+    let player: YTPlayerInstance | null = null;
+    const container = hostRef.current;
+    if (!container) return;
+
+    // Fresh inner div so YT.Player replacing the node never breaks React reconciliation.
+    container.innerHTML = "";
+    const target = document.createElement("div");
+    target.className = "w-full h-full";
+    container.appendChild(target);
+
+    loadYouTubeIframeApi()
+      .then((YT) => {
+        if (disposed) return;
+        player = new YT.Player(target, {
+          host: "https://www.youtube-nocookie.com",
+          videoId,
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            origin: window.location.origin,
+          },
+          events: {
+            onStateChange: (event) => {
+              // 0 === YT.PlayerState.ENDED
+              if (event.data === 0) {
+                onEndedRef.current?.();
+              }
+            },
+          },
+        });
+      })
+      .catch(() => {
+        // Fallback: if API script is blocked, render plain privacy-enhanced iframe.
+        if (!disposed && container) {
+          container.innerHTML = "";
+          const iframe = document.createElement("iframe");
+          iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0&modestbranding=1`;
+          iframe.title = title;
+          iframe.className = "w-full h-full border-0";
+          iframe.allow =
+            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+          iframe.referrerPolicy = "strict-origin-when-cross-origin";
+          iframe.allowFullscreen = true;
+          container.appendChild(iframe);
+        }
+      });
+
+    return () => {
+      disposed = true;
+      try {
+        player?.destroy();
+      } catch {
+        // Ignore teardown errors if player iframe already detached
+      }
+      if (container) container.innerHTML = "";
+    };
+  }, [videoId, title]);
+
+  return (
+    <div
+      ref={hostRef}
+      className="w-full h-full [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0"
+      aria-label={title}
+    />
+  );
+}
 
 interface LessonPlayerFrameProps {
   type: "video" | "reading" | "quiz";
@@ -121,13 +261,10 @@ export const db = drizzle(pool);`}</pre>
           isTheaterMode ? "aspect-21/9" : "aspect-video"
         }`}
       >
-        <iframe
-          src={getYouTubeEmbedUrl(youtubeVideoId)}
+        <YouTubeEmbedWithEndDetection
+          videoId={youtubeVideoId}
           title={title}
-          className="w-full h-full border-0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
+          onEnded={onEnded}
         />
         {onToggleTheater && (
           <button
@@ -230,8 +367,14 @@ export const db = drizzle(pool);`}</pre>
           className="relative h-1.5 hover:h-2.5 bg-white/25 rounded-full cursor-pointer transition-all overflow-hidden"
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
-            const pct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+            const pct = Math.min(
+              100,
+              Math.max(0, Math.round(((e.clientX - rect.left) / rect.width) * 100))
+            );
             setProgressPercent(pct);
+            if (pct >= 98) {
+              onEnded?.();
+            }
           }}
         >
           <div

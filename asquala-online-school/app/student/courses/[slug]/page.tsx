@@ -1,9 +1,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CheckCircle2, PlayCircle, FileText, HelpCircle, Megaphone } from "lucide-react";
+import { ArrowLeft, Award, CheckCircle2, ClipboardCheck, PlayCircle, FileText, HelpCircle, Megaphone } from "lucide-react";
 import { requireSession } from "@/modules/auth/guards";
 import { getStudentCourseDetailBySlug } from "@/modules/queries/student";
+import { RequestCertificateButton } from "@/components/student/course-hub/request-certificate-button";
 
 export default async function StudentCourseHubPage({
   params,
@@ -16,14 +17,17 @@ export default async function StudentCourseHubPage({
   if (!data) notFound();
   if (!data.isEnrolled) redirect(`/student/explore/${slug}`);
 
-  const { course, announcements, completedLessonIds } = data;
+  const { course, announcements, completedLessonIds, courseQuizzes, certificate } = data;
   const completedSet = new Set(completedLessonIds);
   const allLessons = course.modules.flatMap((m) => m.lessons);
   const progressPct =
     allLessons.length > 0
       ? Math.round((completedLessonIds.length / allLessons.length) * 100)
       : 0;
+  const allDone =
+    allLessons.length > 0 && completedLessonIds.length >= allLessons.length;
   const nextLesson = allLessons.find((l) => !completedSet.has(l.id)) ?? allLessons[0];
+  const nextUnpassedQuiz = courseQuizzes.find((q) => !q.passed) ?? null;
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -66,6 +70,55 @@ export default async function StudentCourseHubPage({
           </Link>
         )}
       </div>
+
+      {/* Course Completion & Certificate Panel */}
+      {(allDone || certificate || courseQuizzes.length > 0) && (
+        <div className="bg-card border border-border rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+              <Award className="w-4 h-4 text-primary" />
+              <span>
+                {certificate?.status === "issued"
+                  ? "Certificate Issued"
+                  : certificate?.status === "pending_approval"
+                    ? "Certificate Pending Instructor Approval"
+                    : allDone
+                      ? "All Lessons Completed!"
+                      : "Course Completion & Certificate"}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {certificate?.status === "issued"
+                ? `Your instructor approved your certificate (Grade: ${certificate.gradePercent}%).`
+                : certificate?.status === "pending_approval"
+                  ? "Your instructor has been notified and will review your completion to issue the certificate."
+                  : allDone && nextUnpassedQuiz
+                    ? `Complete the assessment "${nextUnpassedQuiz.title}" before requesting your certificate.`
+                    : allDone
+                      ? "Submit your completion for instructor approval to receive your verified certificate."
+                      : `Complete all ${allLessons.length} lessons (${completedLessonIds.length}/${allLessons.length} done) to request instructor certificate approval.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {nextUnpassedQuiz && (
+              <Link
+                href={`/student/courses/${course.slug}/quizzes/${nextUnpassedQuiz.id}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-primary/30 bg-primary-light text-primary text-xs font-bold hover:bg-primary/15 transition-colors"
+              >
+                <ClipboardCheck className="w-4 h-4" />
+                <span>Take Quiz: {nextUnpassedQuiz.title}</span>
+              </Link>
+            )}
+            <RequestCertificateButton
+              courseId={course.id}
+              initialStatus={certificate?.status ?? null}
+              verificationCode={certificate?.verificationCode ?? null}
+              reviewNote={certificate?.reviewNote ?? null}
+              disabled={!allDone}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">

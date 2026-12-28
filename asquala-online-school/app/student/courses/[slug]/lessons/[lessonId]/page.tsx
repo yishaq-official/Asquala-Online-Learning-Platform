@@ -33,8 +33,12 @@ export default async function StudentLessonPage({
     )
     .limit(1);
 
+  const nextUnpassedQuiz =
+    data.courseQuizzes.find((q) => !q.passed) ?? null;
+
   return (
     <LessonViewerClient
+      courseId={data.course.id}
       courseSlug={data.course.slug}
       courseTitle={data.course.title}
       thumbnailUrl={data.course.thumbnailUrl}
@@ -43,6 +47,16 @@ export default async function StudentLessonPage({
       nextLesson={idx < flat.length - 1 ? flat[idx + 1] : null}
       initialCompleted={data.completedLessonIds.includes(lessonId)}
       initialNote={noteRow?.content ?? ""}
+      totalLessonsCount={flat.length}
+      initialCompletedCount={data.completedLessonIds.length}
+      nextUnpassedQuiz={
+        nextUnpassedQuiz
+          ? { id: nextUnpassedQuiz.id, title: nextUnpassedQuiz.title }
+          : null
+      }
+      certificateStatus={data.certificate?.status ?? null}
+      certificateCode={data.certificate?.verificationCode ?? null}
+      certificateReviewNote={data.certificate?.reviewNote ?? null}
     />
   );
 }

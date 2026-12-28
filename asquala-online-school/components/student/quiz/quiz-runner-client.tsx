@@ -144,18 +144,28 @@ export function QuizRunnerClient({
           Submit Answers
         </Button>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          onClick={() => {
-            setAnswers({});
-            setResult(null);
-          }}
-          className="w-full"
-        >
-          Retake Quiz
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link
+            href={`/student/courses/${courseSlug}`}
+            className="flex-1 inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary-hover transition-colors"
+          >
+            {result.passed
+              ? "Return to Course & Request Certificate"
+              : "Back to Course"}
+          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={() => {
+              setAnswers({});
+              setResult(null);
+            }}
+            className="sm:w-40"
+          >
+            Retake Quiz
+          </Button>
+        </div>
       )}
     </div>
   );
