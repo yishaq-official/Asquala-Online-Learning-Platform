@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useStudentUiStore } from "@/stores/student-ui-store";
 import { StreakBadge } from "./streak-badge";
 import { StudentUserDropdown } from "./student-user-dropdown";
-import { Menu, Search, Bell } from "lucide-react";
+import { NotificationBell } from "@/components/shared/notification-bell";
+import { Menu, Search } from "lucide-react";
 
 export function StudentHeader() {
   const router = useRouter();
@@ -75,18 +76,8 @@ export function StudentHeader() {
           <StreakBadge days={5} />
         </div>
 
-        {/* Notifications Icon Button */}
-        <div className="relative">
-          <button
-            type="button"
-            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent hover:border-border transition-colors cursor-pointer relative focus:outline-hidden focus:ring-2 focus:ring-ring"
-            title="Notifications (2 unread)"
-            aria-label="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-card" />
-          </button>
-        </div>
+        {/* Notifications */}
+        <NotificationBell title="Notifications" />
 
         <div className="h-6 w-[1px] bg-border mx-1 hidden sm:block" />
 

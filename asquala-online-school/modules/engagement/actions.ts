@@ -17,6 +17,10 @@ import {
 } from "@/db/schema";
 import { assertCourseAccess } from "@/modules/auth/access";
 import { requireRole, requireSession } from "@/modules/auth/guards";
+import {
+  createBulkNotifications,
+  createNotification,
+} from "@/modules/notifications/server";
 
 export async function createCourseReview(input: {
   courseId: string;
@@ -102,6 +106,23 @@ export async function createAnnouncement(input: {
     })
     .returning();
 
+  const enrolled = await db
+    .select({ userId: enrollments.userId })
+    .from(enrollments)
+    .where(eq(enrollments.courseId, parsed.courseId));
+
+  await createBulkNotifications(
+    enrolled
+      .filter((e) => e.userId !== session.user.id)
+      .map((e) => ({
+        userId: e.userId,
+        title: `New announcement in ${course.title}`,
+        body: parsed.title,
+        type: "announcement" as const,
+        href: `/student/courses/${course.slug}`,
+      }))
+  );
+
   revalidatePath(`/student/courses/${course.slug}`);
   return created;
 }
@@ -152,6 +173,22 @@ export async function createQaThread(input: {
     })
     .returning();
 
+  const [course] = await db
+    .select({ instructorId: courses.instructorId, title: courses.title })
+    .from(courses)
+    .where(eq(courses.id, parsed.courseId))
+    .limit(1);
+
+  if (course && course.instructorId !== session.user.id) {
+    await createNotification({
+      userId: course.instructorId,
+      title: `New Q&A in ${course.title}`,
+      body: `${session.user.name}: ${parsed.title}`,
+      type: "qa",
+      href: "/instructor/qa",
+    });
+  }
+
   revalidatePath("/instructor/qa");
   return created;
 }
@@ -161,7 +198,12 @@ export async function replyToQaThread(threadId: string, body: string) {
   const safeBody = z.string().trim().min(1).max(3000).parse(body);
 
   const [thread] = await db
-    .select({ id: lessonQaThreads.id, courseId: lessonQaThreads.courseId })
+    .select({
+      id: lessonQaThreads.id,
+      courseId: lessonQaThreads.courseId,
+      authorId: lessonQaThreads.authorId,
+      title: lessonQaThreads.title,
+    })
     .from(lessonQaThreads)
     .where(eq(lessonQaThreads.id, threadId))
     .limit(1);
@@ -186,6 +228,19 @@ export async function replyToQaThread(threadId: string, body: string) {
       body: safeBody,
     })
     .returning();
+
+  if (thread.authorId !== session.user.id) {
+    await createNotification({
+      userId: thread.authorId,
+      title: "New reply to your question",
+      body: `${session.user.name} replied to "${thread.title}"`,
+      type: "qa",
+      href:
+        session.user.role === "instructor" || session.user.role === "admin"
+          ? "/student/courses"
+          : "/instructor/qa",
+    });
+  }
 
   revalidatePath("/instructor/qa");
   return created;

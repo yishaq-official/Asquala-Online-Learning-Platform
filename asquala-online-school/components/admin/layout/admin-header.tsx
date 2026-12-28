@@ -6,20 +6,16 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useAdminUiStore } from "@/stores/admin-ui-store";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import {
   Menu,
   ShieldCheck,
-  Bell,
-  CheckCircle2,
   Clock,
-  AlertTriangle,
   ChevronDown,
   LogOut,
   GraduationCap,
   BookOpen,
-  User,
   ExternalLink,
-  ShieldAlert,
 } from "lucide-react";
 
 export function AdminHeader() {
@@ -29,10 +25,8 @@ export function AdminHeader() {
   const displayName = session?.user?.name || activeAuditor.name;
   const displayEmail = session?.user?.email || activeAuditor.email;
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isAlertsOpen, setIsAlertsOpen] = useState(false);
 
   const profileRef = useRef<HTMLDivElement>(null);
-  const alertsRef = useRef<HTMLDivElement>(null);
 
   const totalPending =
     auditCounts.pendingAccreditations + auditCounts.pendingCourseReviews;
@@ -44,12 +38,6 @@ export function AdminHeader() {
         !profileRef.current.contains(event.target as Node)
       ) {
         setIsProfileMenuOpen(false);
-      }
-      if (
-        alertsRef.current &&
-        !alertsRef.current.contains(event.target as Node)
-      ) {
-        setIsAlertsOpen(false);
       }
     }
 
@@ -120,108 +108,8 @@ export function AdminHeader() {
           </span>
         </Link>
 
-        {/* Alerts & Notifications Popover */}
-        <div className="relative" ref={alertsRef}>
-          <button
-            type="button"
-            onClick={() => setIsAlertsOpen(!isAlertsOpen)}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent hover:border-border transition-colors relative cursor-pointer"
-            title="Institutional Governance Alerts"
-            aria-label="View notifications"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-card" />
-          </button>
-
-          {isAlertsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-card border border-border rounded-2xl shadow-xl p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="flex items-center justify-between pb-2 border-b border-border px-1">
-                <span className="text-xs font-bold text-foreground">
-                  Governance Activity Feed
-                </span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  Live Stream
-                </span>
-              </div>
-
-              <div className="py-2 space-y-2 max-h-72 overflow-y-auto">
-                <div className="p-2.5 rounded-xl bg-secondary/50 border border-border/60 hover:bg-secondary transition-colors">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-foreground leading-snug">
-                        Instructor Accreditation Ready
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Abebe Kebede submitted MoE degree verification documents.
-                      </p>
-                      <span className="text-[10px] text-muted-foreground font-medium mt-1 inline-block">
-                        12 minutes ago
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-secondary/50 border border-border/60 hover:bg-secondary transition-colors">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-foreground leading-snug">
-                        Course Curriculum Audit Pending
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        &ldquo;Full-Stack Web Development with Next.js&rdquo; awaiting final review.
-                      </p>
-                      <span className="text-[10px] text-muted-foreground font-medium mt-1 inline-block">
-                        45 minutes ago
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-secondary/50 border border-border/60 hover:bg-secondary transition-colors">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-foreground leading-snug">
-                        Telebirr Batch Settlement
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Batch #ETB-8839 settled 42,500 ETB to 3 verified instructors.
-                      </p>
-                      <span className="text-[10px] text-muted-foreground font-medium mt-1 inline-block">
-                        2 hours ago
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-border flex justify-between items-center px-1">
-                <Link
-                  href="/admin/settings"
-                  className="text-[11px] font-bold text-primary hover:underline"
-                  onClick={() => setIsAlertsOpen(false)}
-                >
-                  View Security Audit Log
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setIsAlertsOpen(false)}
-                  className="text-[11px] text-muted-foreground hover:text-foreground"
-                >
-                  Dismiss
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        {/* Real Notifications Bell */}
+        <NotificationBell title="Governance Notifications" />
 
         <div className="h-6 w-[1px] bg-border mx-0.5 hidden sm:block" />
 

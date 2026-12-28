@@ -5,11 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { useInstructorUiStore } from "@/stores/instructor-ui-store";
 import { InstructorUserDropdown } from "./instructor-user-dropdown";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import {
   Menu,
   Plus,
   Coins,
-  Bell,
   MessageSquare,
   TrendingUp,
 } from "lucide-react";
@@ -83,15 +83,17 @@ export function InstructorHeader() {
           </span>
         </Link>
 
-        {/* Student Q&A Bell */}
+        {/* Notifications */}
+        <NotificationBell title="Studio Notifications" />
+
+        {/* Student Q&A */}
         <Link
           href="/instructor/qa"
           className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent hover:border-border transition-colors relative"
-          title="Unanswered Student Questions (3)"
+          title="Student Q&A"
           aria-label="Student Q&A questions"
         >
           <MessageSquare className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-card" />
         </Link>
 
         <div className="h-6 w-[1px] bg-border mx-1 hidden sm:block" />

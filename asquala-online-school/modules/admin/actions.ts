@@ -18,6 +18,7 @@ import {
 } from "@/db/schema";
 import { requireRole } from "@/modules/auth/guards";
 import { recordAuditLog } from "@/modules/audit/server";
+import { createNotification } from "@/modules/notifications/server";
 
 const reviewAppSchema = z.object({
   applicationId: z.string().min(1),
@@ -146,6 +147,20 @@ export async function reviewInstructorApplication(
     summary: `Marked application for ${application.fullName} as ${parsed.decision}.`,
   });
 
+  await createNotification({
+    userId: application.userId,
+    title:
+      parsed.decision === "approved"
+        ? "Instructor Application Approved"
+        : "Instructor Application Update",
+    body: parsed.notes,
+    type: "admin",
+    href:
+      parsed.decision === "approved"
+        ? "/instructor/dashboard"
+        : "/instructor/application-status",
+  });
+
   revalidatePath("/admin/accreditation");
   revalidatePath(`/admin/accreditation/${application.id}`);
   revalidatePath("/admin/dashboard");
@@ -184,6 +199,17 @@ export async function reviewCourseSubmission(
     targetEntity: "course",
     targetId: course.id,
     summary: `Updated course "${course.title}" status to ${parsed.decision}.`,
+  });
+
+  await createNotification({
+    userId: course.instructorId,
+    title:
+      parsed.decision === "published"
+        ? "Course Published!"
+        : `Course Review Update: ${course.title}`,
+    body: parsed.notes,
+    type: "admin",
+    href: "/instructor/courses",
   });
 
   revalidatePath("/admin/courses");
@@ -227,6 +253,14 @@ export async function settlePayoutRequest(
     targetEntity: "payout_request",
     targetId: payout.id,
     summary: `Settled ${payout.amountEtb} ETB payout (${payout.channel}) ref ${parsed.transactionRefId}.`,
+  });
+
+  await createNotification({
+    userId: payout.instructorId,
+    title: "Payout Settled",
+    body: `${payout.amountEtb} ETB payout settled via ${payout.channel} (ref ${parsed.transactionRefId}).`,
+    type: "admin",
+    href: "/instructor/earnings",
   });
 
   revalidatePath("/admin/payouts");
