@@ -1,120 +1,131 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import {
-  Coins,
-  Users,
-  Star,
-  BookOpen,
-  Plus,
-  ShieldCheck,
-  Sparkles,
-  ArrowRight,
-} from "lucide-react";
+import { Coins, Users, Star, BookOpen, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
 import { StudioKpiCard } from "@/components/instructor/dashboard/studio-kpi-card";
 import { TopCoursesOverview } from "@/components/instructor/dashboard/top-courses-overview";
-import { PendingQaAlert } from "@/components/instructor/dashboard/pending-qa-alert";
-import { RecentEnrollmentsFeed } from "@/components/instructor/dashboard/recent-enrollments-feed";
-import { StudioQuickActions } from "@/components/instructor/dashboard/studio-quick-actions";
+import { requireRole } from "@/modules/auth/guards";
 import {
-  MOCK_INSTRUCTOR_KPIS,
-  MOCK_INSTRUCTOR_COURSES,
-  MOCK_CURRENT_INSTRUCTOR_APPLICATION,
-} from "@/lib/mock-instructor-data";
+  getInstructorCoursesWithStats,
+  getInstructorQaThreads,
+  getInstructorRecentEnrollments,
+} from "@/modules/queries/instructor";
 
-export default function InstructorDashboardPage() {
-  const { data: session } = authClient.useSession();
-  const userName =
-    session?.user?.name || MOCK_CURRENT_INSTRUCTOR_APPLICATION.fullName || "Educator";
+export default async function InstructorDashboardPage() {
+  const session = await requireRole(["instructor", "admin"], "/instructor/login");
+  const [{ items, kpis }, recentEnrollments, qaThreads] = await Promise.all([
+    getInstructorCoursesWithStats(session.user.id),
+    getInstructorRecentEnrollments(session.user.id),
+    getInstructorQaThreads(session.user.id),
+  ]);
+
+  const openQa = qaThreads.filter((t) => !t.isResolved);
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* Welcome Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-light text-primary border border-primary-border">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>ACCREDITED EDUCATOR</span>
-            </span>
-            <span className="text-xs text-muted-foreground hidden sm:inline">
-              Ethiopian Academic Board Verified
+              <span>INSTRUCTOR STUDIO</span>
             </span>
           </div>
-
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Welcome back, {userName}! 👋
+            Welcome back, {session.user.name?.trim().split(/\s+/)[0] || "Instructor"}!
           </h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Here is your live teaching performance, student enrollment volume, and revenue summary across your published courses.
+            Live overview of your courses, enrollments, revenue, and student questions.
           </p>
         </div>
 
-        {/* Action Header Button */}
-        <div className="flex items-center gap-3 shrink-0">
-          <Link href="/instructor/courses/create">
-            <Button variant="primary" size="md" className="gap-2 shadow-xs">
-              <Plus className="w-4 h-4" />
-              <span>Create New Course</span>
-            </Button>
-          </Link>
-        </div>
+        <Link href="/instructor/courses/create" className="shrink-0">
+          <Button variant="primary" size="md" className="gap-2 shadow-xs">
+            <Plus className="w-4 h-4" />
+            <span>Create New Course</span>
+          </Button>
+        </Link>
       </div>
 
-      {/* 4 KPI Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StudioKpiCard
-          title="Total Lifetime Revenue"
-          value={`ETB ${MOCK_INSTRUCTOR_KPIS.totalRevenueETB.toLocaleString()}`}
-          delta={{
-            value: "+18%",
-            isPositive: true,
-            period: "vs last month",
-          }}
+          title="Total Revenue"
+          value={`ETB ${kpis.totalRevenueETB.toLocaleString()}`}
+          subtitle={`ETB ${kpis.revenueThisMonthETB.toLocaleString()} last 30 days`}
           icon={Coins}
         />
-
         <StudioKpiCard
           title="Active Students"
-          value={MOCK_INSTRUCTOR_KPIS.totalStudentsCount.toLocaleString()}
-          delta={{
-            value: `+${MOCK_INSTRUCTOR_KPIS.activeStudentsThisWeek}`,
-            isPositive: true,
-            period: "active this week",
-          }}
+          value={kpis.totalStudentsCount.toLocaleString()}
+          subtitle="Unique enrolled learners"
           icon={Users}
         />
-
         <StudioKpiCard
-          title="Average Course Rating"
-          value={`${MOCK_INSTRUCTOR_KPIS.averageRating} ★`}
-          subtitle={`Across ${MOCK_INSTRUCTOR_KPIS.totalReviewsCount} verified student reviews`}
+          title="Average Rating"
+          value={kpis.totalReviewsCount > 0 ? `${kpis.averageRating} ★` : "—"}
+          subtitle={`${kpis.totalReviewsCount} reviews`}
           icon={Star}
         />
-
         <StudioKpiCard
           title="Course Portfolio"
-          value={`${MOCK_INSTRUCTOR_COURSES.length} Courses`}
-          subtitle={`${MOCK_INSTRUCTOR_KPIS.publishedCoursesCount} Published • ${MOCK_INSTRUCTOR_KPIS.draftCoursesCount} Draft`}
+          value={`${items.length} Courses`}
+          subtitle={`${kpis.publishedCoursesCount} Published • ${kpis.draftCoursesCount} Draft`}
           icon={BookOpen}
         />
       </div>
 
-      {/* Main Studio Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column (2 Cols on lg): Top Courses & Recent Enrollments */}
         <div className="lg:col-span-2 space-y-6">
-          <TopCoursesOverview courses={MOCK_INSTRUCTOR_COURSES} />
-          <RecentEnrollmentsFeed />
+          <TopCoursesOverview courses={items} />
+
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
+            <h2 className="text-base font-bold text-foreground">Recent Enrollments</h2>
+            {recentEnrollments.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No enrollments yet.</p>
+            ) : (
+              <div className="divide-y divide-border/70">
+                {recentEnrollments.map((e) => (
+                  <div key={e.id} className="py-3 flex items-center justify-between text-xs gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground truncate">{e.studentName}</p>
+                      <p className="text-muted-foreground truncate">{e.courseTitle}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-semibold text-emerald-700">
+                        {e.amountEtb > 0 ? `ETB ${e.amountEtb}` : "Free"}
+                      </p>
+                      <p className="text-muted-foreground">{e.enrolledAt}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right Column: Q&A Alerts & Fast Shortcuts */}
         <div className="space-y-6">
-          <PendingQaAlert />
-          <StudioQuickActions />
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-foreground">Open Q&amp;A</h2>
+              <Link href="/instructor/qa" className="text-xs font-semibold text-primary hover:underline">
+                View All
+              </Link>
+            </div>
+            {openQa.length === 0 ? (
+              <p className="text-xs text-muted-foreground">All caught up — no open questions.</p>
+            ) : (
+              <div className="space-y-3">
+                {openQa.slice(0, 4).map((q) => (
+                  <div key={q.id} className="p-3 rounded-xl bg-secondary/40 border border-border text-xs space-y-1">
+                    <p className="font-semibold text-foreground line-clamp-1">{q.title}</p>
+                    <p className="text-muted-foreground truncate">
+                      {q.authorName} • {q.courseTitle}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

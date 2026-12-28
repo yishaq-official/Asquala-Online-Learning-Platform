@@ -1,119 +1,141 @@
-"use client";
-
 import * as React from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { getCourseDetailBySlug } from "@/lib/mock-student-data";
-import { useCourseProgressStore } from "@/stores/course-progress-store";
-import { CoursePreviewHero } from "@/components/student/course-preview/course-preview-hero";
-import { WhatYouWillLearn } from "@/components/student/course-preview/what-you-will-learn";
-import { CourseCurriculumPreview } from "@/components/student/course-preview/course-curriculum-preview";
-import { InstructorProfileCard } from "@/components/student/course-preview/instructor-profile-card";
-import { EnrollmentStickyCard } from "@/components/student/course-preview/enrollment-sticky-card";
-import { EnrollmentSuccessModal } from "@/components/student/course-preview/enrollment-success-modal";
-import { Compass, CheckCircle2, AlertCircle } from "lucide-react";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { ArrowLeft, CheckCircle2, Clock, BookOpen, PlayCircle, FileText, HelpCircle } from "lucide-react";
+import { requireSession } from "@/modules/auth/guards";
+import { getStudentCourseDetailBySlug } from "@/modules/queries/student";
+import { EnrollButton } from "@/components/student/course-preview/enroll-button";
 
-export default function CoursePreviewPage() {
-  const params = useParams();
-  const router = useRouter();
-  const slug = typeof params?.slug === "string" ? params.slug : "";
+export default async function StudentCoursePreviewPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const session = await requireSession("/login");
+  const data = await getStudentCourseDetailBySlug(session.user.id, slug);
+  if (!data) notFound();
 
-  const course = React.useMemo(() => {
-    return slug ? getCourseDetailBySlug(slug) : null;
-  }, [slug]);
-
-  const { enrolledCourseSlugs, enrollInCourse } = useCourseProgressStore();
-  const isEnrolled = enrolledCourseSlugs.includes(slug);
-
-  const [isEnrolling, setIsEnrolling] = React.useState(false);
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = React.useState(false);
-
-  const handleEnroll = () => {
-    setIsEnrolling(true);
-    setTimeout(() => {
-      enrollInCourse(slug);
-      setIsEnrolling(false);
-      setIsSuccessModalOpen(true);
-    }, 400);
-  };
-
-  if (!course) {
-    return (
-      <div className="bg-card border border-border rounded-2xl p-12 text-center max-w-lg mx-auto my-12 space-y-4 shadow-2xs">
-        <div className="w-14 h-14 rounded-2xl bg-secondary text-muted-foreground flex items-center justify-center mx-auto border border-border">
-          <AlertCircle className="w-7 h-7" />
-        </div>
-        <h2 className="text-xl font-bold text-foreground">Course Not Found</h2>
-        <p className="text-xs sm:text-sm text-muted-foreground">
-          The requested course with identifier &ldquo;{slug}&rdquo; could not be found in our catalog.
-        </p>
-        <div className="pt-2">
-          <Link
-            href="/student/explore"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover shadow-2xs transition-colors"
-          >
-            <Compass className="w-4 h-4" />
-            <span>Browse All Courses</span>
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const { course, isEnrolled } = data;
 
   return (
-    <div className="space-y-8 animate-in fade-in-0 duration-300">
-      {/* Top Hero Banner */}
-      <CoursePreviewHero course={course} />
+    <div className="space-y-6 sm:space-y-8">
+      <Link
+        href="/student/explore"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span>Back to Explore</span>
+      </Link>
 
-      {/* Main 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* Left Column: Learning Outcomes, Curriculum & Instructor */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* What You Will Learn */}
-          <WhatYouWillLearn outcomes={course.whatYouWillLearn} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-card border border-border rounded-3xl overflow-hidden">
+            <div className="relative aspect-video bg-secondary">
+              <Image
+                src={course.thumbnailUrl}
+                alt={course.title}
+                fill
+                className="object-cover"
+              />
+            </div>
+            <div className="p-6 sm:p-8 space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-primary-light border border-primary-border text-primary font-semibold">
+                  {course.category}
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-secondary border border-border text-foreground font-medium">
+                  {course.level}
+                </span>
+                <span className="text-muted-foreground inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  {course.durationHours}h
+                </span>
+                <span className="text-muted-foreground inline-flex items-center gap-1">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  {course.lessonsCount} lessons
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                {course.title}
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {course.description}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Instructor: <strong className="text-foreground">{course.instructor.name}</strong>
+              </p>
+            </div>
+          </div>
 
-          {/* Curriculum Accordion */}
-          <CourseCurriculumPreview modules={course.modules} />
-
-          {/* Prerequisites */}
-          {course.prerequisites && course.prerequisites.length > 0 && (
-            <div className="bg-card border border-border rounded-2xl p-6 sm:p-7 shadow-2xs space-y-3">
-              <h2 className="text-base sm:text-lg font-bold text-foreground">
-                Prerequisites & Requirements
-              </h2>
-              <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
-                {course.prerequisites.map((req, i) => (
-                  <li key={i} className="flex items-start gap-2.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-                    <span>{req}</span>
+          {course.whatYouWillLearn.length > 0 && (
+            <div className="bg-card border border-border rounded-2xl p-6 space-y-3">
+              <h2 className="text-base font-bold text-foreground">What you will learn</h2>
+              <ul className="space-y-2">
+                {course.whatYouWillLearn.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-sm text-foreground/85">
+                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {/* Instructor Profile Card */}
-          <InstructorProfileCard instructor={course.instructor} />
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
+            <h2 className="text-base font-bold text-foreground">Curriculum</h2>
+            {course.modules.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No modules published yet.</p>
+            ) : (
+              <div className="space-y-4">
+                {course.modules.map((mod) => (
+                  <div key={mod.id} className="border border-border rounded-xl overflow-hidden">
+                    <div className="px-4 py-3 bg-secondary/40 text-sm font-bold text-foreground">
+                      {mod.title}
+                    </div>
+                    <ul className="divide-y divide-border/70">
+                      {mod.lessons.map((les) => (
+                        <li
+                          key={les.id}
+                          className="px-4 py-2.5 flex items-center justify-between text-xs"
+                        >
+                          <span className="inline-flex items-center gap-2 text-foreground">
+                            {les.type === "video" ? (
+                              <PlayCircle className="w-4 h-4 text-primary" />
+                            ) : les.type === "quiz" ? (
+                              <HelpCircle className="w-4 h-4 text-amber-600" />
+                            ) : (
+                              <FileText className="w-4 h-4 text-muted-foreground" />
+                            )}
+                            {les.title}
+                          </span>
+                          <span className="text-muted-foreground">{les.durationMinutes}m</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right Column: Sticky Enrollment Card */}
-        <div className="lg:col-span-1">
-          <EnrollmentStickyCard
-            course={course}
+        <div className="bg-card border border-border rounded-2xl p-6 space-y-4 sticky top-20 shadow-2xs">
+          <div className="text-2xl font-bold text-primary">
+            {course.price || "Free"}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Includes full access to all video lessons, reading guides, milestone quizzes, and certificate upon completion.
+          </p>
+          <EnrollButton
+            courseId={course.id}
+            courseSlug={course.slug}
             isEnrolled={isEnrolled}
-            onEnroll={handleEnroll}
-            isSubmitting={isEnrolling}
+            priceLabel={course.price || "Free"}
           />
         </div>
       </div>
-
-      {/* Success Modal Confirmation */}
-      <EnrollmentSuccessModal
-        isOpen={isSuccessModalOpen}
-        onClose={() => setIsSuccessModalOpen(false)}
-        courseTitle={course.title}
-        courseSlug={course.slug}
-      />
     </div>
   );
 }

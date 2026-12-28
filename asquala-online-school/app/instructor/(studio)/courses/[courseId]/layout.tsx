@@ -1,45 +1,61 @@
-"use client";
-
 import React from "react";
-import { useParams } from "next/navigation";
-import {
-  getInstructorCourseById,
-  MOCK_INSTRUCTOR_COURSES,
-} from "@/lib/mock-instructor-data";
-import { CourseBuilderHeader } from "@/components/instructor/courses/course-builder-header";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Layers, CheckSquare, Settings } from "lucide-react";
+import { requireRole } from "@/modules/auth/guards";
+import { getInstructorCourseForEditor } from "@/modules/queries/instructor";
 
-export default function CourseBuilderLayout({
+export default async function InstructorCourseEditorLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ courseId: string }>;
 }) {
-  const params = useParams();
-  const courseId = typeof params?.courseId === "string" ? params.courseId : "";
-
-  // Lookup course or fallback
-  const course =
-    getInstructorCourseById(courseId) ||
-    MOCK_INSTRUCTOR_COURSES[0] || {
-      id: courseId || "new-course",
-      title: "Untitled Course",
-      slug: "untitled-course",
-      thumbnailUrl:
-        "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80",
-      category: "Web Development",
-      status: "draft" as const,
-      price: 0,
-      enrolledStudentsCount: 0,
-      averageRating: 0,
-      reviewsCount: 0,
-      totalLessonsCount: 0,
-      totalDurationMinutes: 0,
-      lastUpdatedAt: "Just now",
-    };
+  const { courseId } = await params;
+  const session = await requireRole(["instructor", "admin"], "/instructor/login");
+  const data = await getInstructorCourseForEditor(session.user.id, courseId);
+  if (!data) notFound();
 
   return (
-    <div className="min-h-full">
-      <CourseBuilderHeader course={course} />
-      <div className="pb-16">{children}</div>
+    <div className="space-y-6">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <Link
+              href="/instructor/courses"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to Courses
+            </Link>
+            <h1 className="text-xl font-bold text-foreground">{data.course.title}</h1>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-secondary border border-border capitalize">
+            {data.course.status.replace("_", " ")}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 border-t border-border pt-3 text-xs font-semibold">
+          <Link
+            href={`/instructor/courses/${courseId}/curriculum`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-secondary text-foreground"
+          >
+            <Layers className="w-3.5 h-3.5 text-primary" /> Curriculum
+          </Link>
+          <Link
+            href={`/instructor/courses/${courseId}/quizzes`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-secondary text-foreground"
+          >
+            <CheckSquare className="w-3.5 h-3.5 text-primary" /> Quizzes
+          </Link>
+          <Link
+            href={`/instructor/courses/${courseId}/settings`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-secondary text-foreground"
+          >
+            <Settings className="w-3.5 h-3.5 text-primary" /> Settings
+          </Link>
+        </div>
+      </div>
+      {children}
     </div>
   );
 }

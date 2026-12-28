@@ -20,20 +20,8 @@ interface CourseProgressState {
 }
 
 export const useCourseProgressStore = create<CourseProgressState>((set, get) => ({
-  // Default seeded completed lessons matching mock curriculum
-  completedLessonIds: [
-    "lesson-1-1",
-    "lesson-1-2",
-    "lesson-1-3",
-    "lesson-1-4",
-    "lesson-2-1",
-    "lesson-2-2",
-    "lesson-2-3",
-    "lesson-2-4",
-    "lesson-3-1",
-    "lesson-3-2",
-    "lesson-3-3",
-  ],
+  // Populated at runtime from database (no seeded mock progress)
+  completedLessonIds: [],
 
   markLessonComplete: (lessonId) =>
     set((state) => ({
@@ -61,13 +49,8 @@ export const useCourseProgressStore = create<CourseProgressState>((set, get) => 
     return get().completedLessonIds.includes(lessonId);
   },
 
-  // Default seeded enrolled courses
-  enrolledCourseSlugs: [
-    "nextjs-16-fullstack-mastery",
-    "modern-postgresql-architecture",
-    "tailwind-css-v4-design-systems",
-    "typescript-enterprise-patterns",
-  ],
+  // Populated at runtime from database (no seeded mock enrollments)
+  enrolledCourseSlugs: [],
 
   enrollInCourse: (slug) =>
     set((state) => ({
@@ -80,11 +63,8 @@ export const useCourseProgressStore = create<CourseProgressState>((set, get) => 
     return get().enrolledCourseSlugs.includes(slug);
   },
 
-  // Notes state
-  lessonNotes: {
-    "lesson-3-4":
-      "Server Actions in Next.js 16 run purely on the server. Always validate input using Zod or custom schemas before calling database mutations.",
-  },
+  // Notes state (loaded per lesson from database)
+  lessonNotes: {},
 
   saveLessonNote: (lessonId, note) =>
     set((state) => ({
