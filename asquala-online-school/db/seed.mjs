@@ -23,9 +23,20 @@ if (!adminPassword) {
   );
 }
 
+const isSupabase =
+  connectionString.includes("supabase.co") ||
+  connectionString.includes("pooler.supabase.com");
+const isTransactionPooler =
+  connectionString.includes("pooler.supabase.com") &&
+  connectionString.includes(":6543");
+
 const sql = postgres(connectionString, {
   max: 1,
-  prepare: process.env.DB_PREPARE !== "false",
+  prepare:
+    process.env.DB_PREPARE !== undefined
+      ? process.env.DB_PREPARE !== "false"
+      : !isTransactionPooler,
+  ...(isSupabase ? { ssl: "require" } : {}),
 });
 
 function computeAuditHash(prevHash, payload) {

@@ -13,14 +13,25 @@ const globalForDb = globalThis as unknown as {
   conn: postgres.Sql | undefined;
 };
 
+const isSupabase =
+  connectionString.includes("supabase.co") ||
+  connectionString.includes("pooler.supabase.com");
+const isTransactionPooler =
+  connectionString.includes("pooler.supabase.com") &&
+  connectionString.includes(":6543");
+
 const poolMax = Number(process.env.DB_POOL_MAX ?? 5);
-const prepareStatements = process.env.DB_PREPARE !== "false";
+const prepareStatements =
+  process.env.DB_PREPARE !== undefined
+    ? process.env.DB_PREPARE !== "false"
+    : !isTransactionPooler;
 
 const client =
   globalForDb.conn ??
   postgres(connectionString, {
     max: Number.isFinite(poolMax) && poolMax > 0 ? poolMax : 5,
     prepare: prepareStatements,
+    ...(isSupabase ? { ssl: "require" } : {}),
     idle_timeout: 20,
     connect_timeout: 10,
   });
