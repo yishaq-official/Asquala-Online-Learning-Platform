@@ -3,6 +3,7 @@ import * as React from "react";
 import { StudentSidebar } from "@/components/student/layout/student-sidebar";
 import { StudentHeader } from "@/components/student/layout/student-header";
 import { StudentMobileNav } from "@/components/student/layout/student-mobile-nav";
+import { requireSession } from "@/modules/auth/guards";
 
 export const metadata: Metadata = {
   title: "Student Learning Portal | Asquala",
@@ -10,11 +11,12 @@ export const metadata: Metadata = {
     "Resume your active lessons, track your study streak, explore new courses, and manage certificates on Asquala Online School.",
 };
 
-export default function StudentLayout({
+export default async function StudentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireSession("/login");
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-row antialiased">
       {/* Persistent Desktop Sidebar */}

@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { useAdminUiStore } from "@/stores/admin-ui-store";
 import {
   LayoutDashboard,
@@ -65,8 +66,15 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { isSidebarCollapsed, toggleSidebar, auditCounts, activeAuditor } =
     useAdminUiStore();
+
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    router.push("/admin/login");
+    router.refresh();
+  };
 
   return (
     <aside
@@ -211,16 +219,17 @@ export function AdminSidebar() {
         </Link>
 
         {/* Sign Out / Exit Governance */}
-        <Link
-          href="/admin/login"
-          className={`flex items-center gap-2.5 p-2 rounded-xl text-xs font-medium text-rose-700 hover:text-rose-800 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors ${
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-medium text-rose-700 hover:text-rose-800 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer ${
             isSidebarCollapsed ? "justify-center" : "px-3"
           }`}
-          title="Exit Admin Console"
+          title="Sign Out of Admin Console"
         >
           <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
           {!isSidebarCollapsed && <span>Sign Out</span>}
-        </Link>
+        </button>
 
         {/* Collapse toggle */}
         <button

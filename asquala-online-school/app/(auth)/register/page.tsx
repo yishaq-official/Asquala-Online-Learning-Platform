@@ -67,9 +67,8 @@ export default function RegisterPage() {
     try {
       const { error } = await authClient.signUp.email({
         name: formData.name,
-        email: formData.email,
+        email: formData.email.trim().toLowerCase(),
         password: formData.password,
-        role: selectedRole,
       });
 
       if (error) {
@@ -80,8 +79,12 @@ export default function RegisterPage() {
         return;
       }
 
-      // Successful registration: Redirect to student dashboard
-      router.push("/student/dashboard");
+      // Instructors start in the accreditation application flow; role is promoted server-side upon approval.
+      router.push(
+        selectedRole === "instructor"
+          ? "/instructor/apply"
+          : "/student/dashboard"
+      );
       router.refresh();
     } catch (err: unknown) {
       const message =

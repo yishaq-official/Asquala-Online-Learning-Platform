@@ -3,7 +3,8 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { useAdminUiStore } from "@/stores/admin-ui-store";
 import {
   LayoutDashboard,
@@ -57,6 +58,7 @@ const ADMIN_NAV_ITEMS = [
 
 export function AdminMobileNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { isMobileNavOpen, setMobileNavOpen, auditCounts, activeAuditor } =
     useAdminUiStore();
 
@@ -218,14 +220,19 @@ export function AdminMobileNav() {
 
           <div className="h-[1px] bg-border my-2" />
 
-          <Link
-            href="/admin/login"
-            onClick={() => setMobileNavOpen(false)}
-            className="flex items-center gap-2.5 p-2.5 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 hover:bg-rose-50 transition-colors w-full"
+          <button
+            type="button"
+            onClick={async () => {
+              setMobileNavOpen(false);
+              await authClient.signOut();
+              router.push("/admin/login");
+              router.refresh();
+            }}
+            className="flex items-center gap-2.5 p-2.5 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 hover:bg-rose-50 transition-colors w-full cursor-pointer"
           >
             <LogOut className="w-4 h-4 text-rose-600" />
             <span>Sign Out of Governance</span>
-          </Link>
+          </button>
         </div>
       </div>
     </div>

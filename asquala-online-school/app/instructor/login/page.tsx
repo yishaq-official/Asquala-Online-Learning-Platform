@@ -3,17 +3,15 @@
 import React, { useState, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LogIn, ArrowRight, ShieldCheck, Sparkles, AlertCircle } from "lucide-react";
-import { MOCK_CURRENT_INSTRUCTOR_APPLICATION } from "@/lib/mock-instructor-data";
+import { LogIn, ArrowRight, Sparkles, AlertCircle } from "lucide-react";
 
 function InstructorLoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { data: session } = authClient.useSession();
 
   const [email, setEmail] = useState("");
@@ -21,16 +19,12 @@ function InstructorLoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // If already logged in, route according to role & application status
   React.useEffect(() => {
-    if (session?.user) {
-      if (session.user.role === "instructor" || MOCK_CURRENT_INSTRUCTOR_APPLICATION.email === session.user.email) {
-        if (MOCK_CURRENT_INSTRUCTOR_APPLICATION.status === "approved") {
-          router.replace("/instructor/dashboard");
-        } else {
-          router.replace("/instructor/application-status");
-        }
-      }
+    if (!session?.user) return;
+    if (session.user.role === "instructor" || session.user.role === "admin") {
+      router.replace("/instructor/dashboard");
+    } else {
+      router.replace("/instructor/application-status");
     }
   }, [session, router]);
 
@@ -41,30 +35,29 @@ function InstructorLoginForm() {
 
     try {
       const { data, error } = await authClient.signIn.email({
-        email,
+        email: email.trim().toLowerCase(),
         password,
       });
 
       if (error) {
-        throw new Error(error.message || "Invalid credentials. Please verify your email and password.");
+        throw new Error(
+          error.message ||
+            "Invalid credentials. Please verify your email and password."
+        );
       }
 
-      // Check role & accreditation status
-      const userRole = data?.user?.role || (session?.user?.role ?? "instructor");
-
-      if (userRole === "instructor" || MOCK_CURRENT_INSTRUCTOR_APPLICATION.email === email) {
-        if (MOCK_CURRENT_INSTRUCTOR_APPLICATION.status === "approved") {
-          router.push("/instructor/dashboard");
-        } else {
-          router.push("/instructor/application-status");
-        }
-      } else {
-        // Fallback for demo: route to dashboard or application status
+      const userRole = data?.user?.role;
+      if (userRole === "instructor" || userRole === "admin") {
         router.push("/instructor/dashboard");
+      } else {
+        router.push("/instructor/application-status");
       }
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Unable to sign in to instructor studio.";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Unable to sign in to instructor studio.";
       setErrorMessage(msg);
       setIsLoading(false);
     }
@@ -73,7 +66,6 @@ function InstructorLoginForm() {
   return (
     <div className="min-h-screen bg-background flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md space-y-6">
-        {/* Brand Header */}
         <div className="text-center space-y-2">
           <Link
             href="/"
@@ -103,7 +95,6 @@ function InstructorLoginForm() {
           </p>
         </div>
 
-        {/* Login Card */}
         <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
           {errorMessage && (
             <div className="p-3.5 rounded-xl border border-destructive/20 bg-destructive/10 text-destructive text-xs font-medium flex items-center gap-2">
@@ -133,9 +124,12 @@ function InstructorLoginForm() {
                 <Label htmlFor="password" required>
                   Password
                 </Label>
-                <span className="text-[11px] text-primary hover:underline cursor-pointer">
+                <Link
+                  href="/forgot-password"
+                  className="text-[11px] text-primary hover:underline"
+                >
                   Forgot password?
-                </span>
+                </Link>
               </div>
               <Input
                 id="password"
@@ -159,23 +153,8 @@ function InstructorLoginForm() {
               <span>Sign In to Studio</span>
             </Button>
           </form>
-
-          {/* Quick Demo Fill Shortcut */}
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("yishaq.abreham@asquala.edu");
-                setPassword("Asquala2026!");
-              }}
-              className="w-full text-center text-xs text-muted-foreground hover:text-primary py-1.5 rounded-lg border border-dashed border-border hover:border-primary/40 bg-secondary/30 transition-colors cursor-pointer"
-            >
-              Fill with Accredited Educator Demo
-            </button>
-          </div>
         </div>
 
-        {/* Apply CTA Card */}
         <div className="bg-primary-light/40 border border-primary-border rounded-2xl p-5 text-center space-y-2">
           <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-primary">
             <Sparkles className="w-4 h-4" />
@@ -195,7 +174,6 @@ function InstructorLoginForm() {
           </div>
         </div>
 
-        {/* Return to Student Portal */}
         <div className="text-center text-xs text-muted-foreground">
           Looking for courses to learn?{" "}
           <Link href="/login" className="font-semibold text-primary hover:underline">

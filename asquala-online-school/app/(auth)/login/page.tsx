@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { resolvePostLoginRedirect } from "@/modules/auth/redirects";
 import { useAuthStore } from "@/stores/auth-store";
 import { loginSchema } from "@/modules/auth/schema";
 import { Input } from "@/components/ui/input";
@@ -26,16 +27,14 @@ function LoginForm() {
   );
   const [serverError, setServerError] = React.useState<string | null>(null);
 
-  // Auto-redirect if already signed in
+  // Auto-redirect if already signed in (only to safe relative paths)
   React.useEffect(() => {
     if (session?.user) {
       const requestedRedirect =
         searchParams.get("redirect") || redirectAfterLogin;
-      const targetUrl =
-        requestedRedirect && requestedRedirect !== "/"
-          ? requestedRedirect
-          : "/student/dashboard";
-      router.replace(targetUrl);
+      router.replace(
+        resolvePostLoginRedirect(requestedRedirect, session.user.role)
+      );
     }
   }, [session, router, searchParams, redirectAfterLogin]);
 
@@ -73,8 +72,8 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
-      const { error } = await authClient.signIn.email({
-        email: formData.email,
+      const { data, error } = await authClient.signIn.email({
+        email: formData.email.trim().toLowerCase(),
         password: formData.password,
       });
 
@@ -86,15 +85,9 @@ function LoginForm() {
         return;
       }
 
-      // Successful login: Redirect to requested target or Student Dashboard
       const requestedRedirect =
         searchParams.get("redirect") || redirectAfterLogin;
-      const targetUrl =
-        requestedRedirect && requestedRedirect !== "/"
-          ? requestedRedirect
-          : "/student/dashboard";
-
-      router.push(targetUrl);
+      router.push(resolvePostLoginRedirect(requestedRedirect, data?.user?.role));
       router.refresh();
     } catch (err: unknown) {
       const message =
@@ -165,9 +158,12 @@ function LoginForm() {
             <Label htmlFor="password" required>
               Password
             </Label>
-            <span className="text-[11px] text-primary hover:text-primary-hover hover:underline cursor-pointer">
+            <Link
+              href="/forgot-password"
+              className="text-[11px] text-primary hover:text-primary-hover hover:underline"
+            >
               Forgot password?
-            </span>
+            </Link>
           </div>
           <Input
             id="password"

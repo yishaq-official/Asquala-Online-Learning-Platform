@@ -3,6 +3,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { useAdminUiStore } from "@/stores/admin-ui-store";
 import {
   Menu,
@@ -21,6 +23,7 @@ import {
 } from "lucide-react";
 
 export function AdminHeader() {
+  const router = useRouter();
   const { setMobileNavOpen, activeAuditor, auditCounts } = useAdminUiStore();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
@@ -299,14 +302,19 @@ export function AdminHeader() {
                 <div className="h-[1px] bg-border my-1" />
 
                 {/* Sign Out */}
-                <Link
-                  href="/admin/login"
-                  onClick={() => setIsProfileMenuOpen(false)}
-                  className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 hover:bg-rose-50 transition-colors"
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setIsProfileMenuOpen(false);
+                    await authClient.signOut();
+                    router.push("/admin/login");
+                    router.refresh();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 hover:bg-rose-50 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4 text-rose-600" />
                   <span>Sign Out of Governance</span>
-                </Link>
+                </button>
               </div>
             </div>
           )}

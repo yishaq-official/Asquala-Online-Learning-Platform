@@ -85,13 +85,12 @@ export default function InstructorApplyPage() {
     setSubmitError(null);
 
     try {
-      // If user isn't logged in, sign up with role: "instructor"
+      // If user isn't logged in, create a student account; role is promoted to instructor server-side upon board approval.
       if (!session?.user && personalProfile.password) {
         const { error } = await authClient.signUp.email({
           name: personalProfile.fullName,
-          email: personalProfile.email,
+          email: personalProfile.email.trim().toLowerCase(),
           password: personalProfile.password,
-          role: "instructor",
         });
 
         if (error) {

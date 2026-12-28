@@ -10,6 +10,13 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    async sendResetPassword({ user, url }) {
+      // Portfolio/dev email transport: log the reset URL server-side instead of calling a paid provider.
+      // Swap this implementation with Resend/Postmark/SES when deploying with real email delivery.
+      console.info(
+        `[Asquala Auth] Password reset requested for ${user.email}: ${url}`
+      );
+    },
   },
   user: {
     additionalFields: {
@@ -17,7 +24,8 @@ export const auth = betterAuth({
         type: "string",
         required: false,
         defaultValue: "student",
-        input: true,
+        // Prevent clients from self-assigning or escalating roles via sign-up or update-user.
+        input: false,
       },
     },
   },
