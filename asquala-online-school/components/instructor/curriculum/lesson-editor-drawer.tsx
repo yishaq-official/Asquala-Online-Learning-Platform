@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { CourseLesson, CourseResource } from "@/types/student";
 import { Button } from "@/components/ui/button";
+import { SafeMarkdown } from "@/components/shared/safe-markdown";
+import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
 
 interface LessonEditorDrawerProps {
   isOpen: boolean;
@@ -204,41 +206,57 @@ export function LessonEditorDrawer({
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-foreground mb-1.5">
-                      Video Stream or Embed URL
+                      YouTube Video URL or 11-Character Video ID
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=... or MP4 URL"
+                      placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
                       className="w-full px-3.5 py-2.5 rounded-xl border border-border focus:border-primary text-sm bg-card text-foreground focus:outline-hidden ring-2 ring-primary/20"
                     />
                     <p className="text-[11px] text-muted-foreground mt-1">
-                      Supports direct MP4 links, YouTube, Vimeo, and Cloudflare Stream CDN URLs.
+                      Embedded securely via youtube-nocookie.com. Supports watch, youtu.be, shorts, embed links, or raw IDs.
                     </p>
                   </div>
 
                   {/* Video Preview Frame */}
                   <div className="rounded-xl overflow-hidden border border-border bg-slate-900 aspect-video relative flex items-center justify-center text-white">
-                    {videoUrl ? (
-                      <div className="text-center p-4">
-                        <PlayCircle className="w-12 h-12 text-primary mx-auto mb-2 opacity-90" />
-                        <p className="text-xs font-mono text-slate-300 truncate max-w-md">
-                          {videoUrl}
-                        </p>
-                        <span className="inline-block mt-2 px-2.5 py-1 rounded-full text-[10px] font-bold bg-primary text-white">
-                          Video Linked • Ready for Students
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="text-center p-4 text-slate-400">
-                        <PlayCircle className="w-10 h-10 mx-auto mb-2 opacity-40" />
-                        <p className="text-xs">No video link attached yet</p>
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Paste a video stream or embed URL above.
-                        </p>
-                      </div>
-                    )}
+                    {(() => {
+                      const ytId = extractYouTubeVideoId(videoUrl);
+                      if (ytId) {
+                        return (
+                          <iframe
+                            src={getYouTubeEmbedUrl(ytId)}
+                            title={title || "YouTube lesson preview"}
+                            className="w-full h-full border-0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allowFullScreen
+                          />
+                        );
+                      }
+                      if (videoUrl.trim()) {
+                        return (
+                          <div className="text-center p-4 text-amber-300">
+                            <PlayCircle className="w-10 h-10 mx-auto mb-2 opacity-80" />
+                            <p className="text-xs font-semibold">Unrecognized YouTube URL</p>
+                            <p className="text-[11px] text-slate-300 mt-1">
+                              Paste a valid youtube.com / youtu.be link or 11-character video ID.
+                            </p>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="text-center p-4 text-slate-400">
+                          <PlayCircle className="w-10 h-10 mx-auto mb-2 opacity-40" />
+                          <p className="text-xs">No video link attached yet</p>
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Paste a YouTube video URL above.
+                          </p>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -331,9 +349,7 @@ export function LessonEditorDrawer({
                       <div className="font-sans font-extrabold text-lg text-foreground">
                         {title}
                       </div>
-                      <div className="whitespace-pre-wrap font-sans text-muted-foreground">
-                        {readingContent}
-                      </div>
+                      <SafeMarkdown content={readingContent} />
                     </div>
                   )}
                 </div>

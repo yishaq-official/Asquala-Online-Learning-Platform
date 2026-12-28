@@ -111,6 +111,7 @@ export default function StudentLessonPlayerPage() {
             title={activeLesson.title}
             durationMinutes={activeLesson.durationMinutes}
             thumbnailUrl={course.thumbnailUrl}
+            videoUrl={activeLesson.videoUrl}
             readingContent={activeLesson.readingContent}
             isTheaterMode={isTheaterMode}
             onToggleTheater={() => setIsTheaterMode(!isTheaterMode)}

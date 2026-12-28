@@ -15,12 +15,15 @@ import {
   Sparkles,
   CheckCircle,
 } from "lucide-react";
+import { SafeMarkdown } from "@/components/shared/safe-markdown";
+import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
 
 interface LessonPlayerFrameProps {
   type: "video" | "reading" | "quiz";
   title: string;
   durationMinutes: number;
   thumbnailUrl?: string;
+  videoUrl?: string;
   readingContent?: string;
   onEnded?: () => void;
   isTheaterMode?: boolean;
@@ -32,11 +35,13 @@ export function LessonPlayerFrame({
   title,
   durationMinutes,
   thumbnailUrl = "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80",
+  videoUrl,
   readingContent,
   onEnded,
   isTheaterMode = false,
   onToggleTheater,
 }: LessonPlayerFrameProps) {
+  const youtubeVideoId = extractYouTubeVideoId(videoUrl);
   // Video player simulation state
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
@@ -69,7 +74,7 @@ export function LessonPlayerFrame({
 
           <div className="prose prose-slate max-w-none text-foreground/90 space-y-4 text-sm sm:text-base leading-relaxed">
             {readingContent ? (
-              <div dangerouslySetInnerHTML={{ __html: readingContent }} />
+              <SafeMarkdown content={readingContent} />
             ) : (
               <>
                 <p>
@@ -105,6 +110,38 @@ export const db = drizzle(pool);`}</pre>
             )}
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (type === "video" && youtubeVideoId) {
+    return (
+      <div
+        className={`relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-border shadow-lg transition-all duration-300 ${
+          isTheaterMode ? "aspect-21/9" : "aspect-video"
+        }`}
+      >
+        <iframe
+          src={getYouTubeEmbedUrl(youtubeVideoId)}
+          title={title}
+          className="w-full h-full border-0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
+        {onToggleTheater && (
+          <button
+            type="button"
+            onClick={onToggleTheater}
+            className="absolute top-3 right-3 p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white/90 hover:text-white transition-colors cursor-pointer text-xs flex items-center gap-1 backdrop-blur-xs border border-white/15"
+            title={isTheaterMode ? "Exit theater mode" : "Theater mode"}
+          >
+            {isTheaterMode ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline text-[11px] font-medium">
+              {isTheaterMode ? "Default" : "Theater"}
+            </span>
+          </button>
+        )}
       </div>
     );
   }
